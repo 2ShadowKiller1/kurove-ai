@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Marea
+Name[es]=Marea
+Comment=Local-first AI team dashboard prototype
+Comment[es]=Prototipo nativo local para coordinar agentes de IA
+Comment[da]=Indfødt prototype til et lokalt AI-team
+Exec=marea %f
+Icon=marea
+Terminal=false
+Categories=Utility;
+StartupWMClass=marea
