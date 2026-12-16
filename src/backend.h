@@ -10,6 +10,8 @@ class Backend : public QObject {
     Q_PROPERTY(bool working READ working NOTIFY workingChanged)
     Q_PROPERTY(QString notice READ notice NOTIFY noticeChanged)
     Q_PROPERTY(bool composerFocused READ composerFocused WRITE setComposerFocused NOTIFY composerFocusedChanged)
+    Q_PROPERTY(bool routineEnabled READ routineEnabled NOTIFY routineEnabledChanged)
+    Q_PROPERTY(bool nicoPaused READ nicoPaused NOTIFY nicoPausedChanged)
 
 public:
     explicit Backend(QObject *parent = nullptr) : QObject(parent) {}
@@ -19,6 +21,8 @@ public:
     bool working() const { return m_working; }
     QString notice() const { return m_notice; }
     bool composerFocused() const { return m_composerFocused; }
+    bool routineEnabled() const { return m_routineEnabled; }
+    bool nicoPaused() const { return m_nicoPaused; }
     void setComposerFocused(bool focused);
 
     Q_INVOKABLE void approve();
@@ -27,6 +31,7 @@ public:
     Q_INVOKABLE void startWork();
     Q_INVOKABLE void sendMessage(const QString &message);
     Q_INVOKABLE void notify(const QString &message);
+    Q_INVOKABLE void runSectionAction(const QString &action);
 
 signals:
     void pendingCountChanged();
@@ -34,6 +39,8 @@ signals:
     void workingChanged();
     void noticeChanged();
     void composerFocusedChanged();
+    void routineEnabledChanged();
+    void nicoPausedChanged();
 
 private:
     int m_pendingCount = 1;
@@ -41,4 +48,6 @@ private:
     bool m_working = false;
     QString m_notice;
     bool m_composerFocused = false;
+    bool m_routineEnabled = true;
+    bool m_nicoPaused = false;
 };

@@ -19,14 +19,19 @@ omarchy agent look app -- ./build/marea
 ```
 
 The window follows the active Omarchy color palette and language. Press `?` for
-the in-app shortcut list. `Ctrl+Enter` toggles the sample task.
+the in-app shortcut list. `Ctrl+Enter` toggles the sample task; `Ctrl+1` through
+`Ctrl+5` switch between overview, decisions, agents, memory and routines.
+From the agents view, `Ctrl+N` adds a fictional agent for the current session.
 
 ## Current prototype
 
-- A compact navigation rail for the overview, decisions, agents, memory and
-  routines.
-- A fictional approval card, live-work indicators and an agent roster.
-- A local composer and controls that change visible demo state only.
+- Dedicated overview, decision queue, agents, shared memory, routines and
+  filtered search views.
+- A fictional approval queue, agent roster, today's agenda, active work and
+  shared-memory highlights.
+- Add a temporary demo agent, pause/resume sample work and routines, approve or
+  defer a decision, and search sample content. These actions only change
+  in-memory demo state.
 - A restrained repeating wave, short state transitions and animated progress
   bars. No frame-rate target has been claimed or measured.
 

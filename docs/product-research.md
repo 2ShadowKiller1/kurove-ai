@@ -45,8 +45,9 @@ from user-selected runtimes, make trust boundaries visible, and keep approvals
 fast to review. Start with one cohesive home surface rather than reproducing
 every Agently section.
 
-1. **Now — visual prototype:** fictional activity, approval and agent cards;
-   no provider, storage, or external actions.
+1. **Now — visual prototype:** fictional activity, approval queue, team roster,
+   agenda, shared-memory highlights, searchable sample content, and session-only
+   demo-agent creation; no provider, persistent storage, or external actions.
 2. **Next — product decisions:** choose the first real workflow, define
    local-data ownership and permissions, and decide which existing runtimes
    (if any) to orchestrate.

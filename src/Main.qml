@@ -23,15 +23,62 @@ ApplicationWindow {
     readonly property color surfaceRaised: theme.colors.lighter_background || "#303030"
     readonly property color softText: theme.light
                                                ? (theme.colors.dark_foreground || "#666666")
-                                               : (theme.colors.muted || "#999999")
+                                               : (theme.colors.dark_foreground || theme.colors.muted || "#999999")
     readonly property color line: theme.colors.selection || "#454545"
     readonly property color warm: theme.colors.yellow || "#e4ad61"
     readonly property color green: theme.colors.green || "#8dbd9a"
     readonly property color red: theme.colors.red || "#df8178"
+    property string searchText: ""
+    readonly property bool compact: height < 820
+    readonly property bool typing: composer.activeFocus || topSearch.activeFocus || sectionSearch.activeFocus
 
-    Shortcut { sequence: "?"; onActivated: shortcuts.opened ? shortcuts.close() : shortcuts.open() }
-    Shortcut { sequence: "Q"; onActivated: Qt.quit() }
-    Shortcut { sequence: "Ctrl+Return"; onActivated: backend.startWork() }
+    ListModel {
+        id: customAgents
+        objectName: "customAgents"
+    }
+    readonly property string activeTitle: backend.currentSection === "inbox" ? qsTr("Necesita tu decisión")
+                                              : backend.currentSection === "agents" ? qsTr("Agentes")
+                                              : backend.currentSection === "brain" ? qsTr("Memoria")
+                                               : backend.currentSection === "routines" ? qsTr("Rutinas")
+                                               : qsTr("Resultados de búsqueda")
+
+    function navigate(section) {
+        composer.focus = false
+        topSearch.focus = false
+        sectionSearch.focus = false
+        backend.selectSection(section)
+    }
+
+    function hasSearchResult() {
+        const query = searchText.trim().toLowerCase()
+        if (query.length === 0)
+            return true
+        const searchable = [
+            qsTr("Resumen del mercado"),
+            qsTr("Luna · proyecto Norte · decisión pendiente · 3 fuentes"),
+            qsTr("Organización de notas"),
+            qsTr("Nico · tarea activa · 68 %"),
+            qsTr("Revisión de proyecto Norte"),
+            qsTr("Agenda · hoy a las 14:30"),
+            qsTr("Ada · Documentos"),
+            qsTr("Revisando documentos · 37 %")
+        ]
+        return searchable.some(function (value) { return value.toLowerCase().includes(query) })
+    }
+
+    Shortcut {
+        sequence: "?"
+        enabled: !win.typing
+        onActivated: shortcuts.opened ? shortcuts.close() : shortcuts.open()
+    }
+    Shortcut { sequence: "Q"; enabled: !win.typing; onActivated: Qt.quit() }
+    Shortcut { sequence: "Ctrl+Return"; enabled: !win.typing; onActivated: backend.startWork() }
+    Shortcut { sequence: "Ctrl+1"; enabled: !win.typing; onActivated: win.navigate("overview") }
+    Shortcut { sequence: "Ctrl+2"; enabled: !win.typing; onActivated: win.navigate("inbox") }
+    Shortcut { sequence: "Ctrl+3"; enabled: !win.typing; onActivated: win.navigate("agents") }
+    Shortcut { sequence: "Ctrl+4"; enabled: !win.typing; onActivated: win.navigate("brain") }
+    Shortcut { sequence: "Ctrl+5"; enabled: !win.typing; onActivated: win.navigate("routines") }
+    Shortcut { sequence: "Ctrl+N"; enabled: !win.typing && backend.currentSection === "agents"; onActivated: newAgentDialog.open() }
 
     Item {
         anchors.fill: parent
@@ -47,8 +94,8 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 color: win.surface
 
-                ColumnLayout {
-                    anchors.fill: parent
+                    ColumnLayout {
+                        anchors.fill: parent
                     anchors.leftMargin: 18
                     anchors.rightMargin: 18
                     anchors.topMargin: 23
@@ -100,6 +147,8 @@ ApplicationWindow {
                         }
                     }
 
+
+
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.topMargin: 25
@@ -127,6 +176,7 @@ ApplicationWindow {
                         ]
                         delegate: Rectangle {
                             required property var modelData
+                            objectName: "nav-" + modelData.key
                             Layout.fillWidth: true
                             Layout.preferredHeight: 42
                             Layout.bottomMargin: 3
@@ -170,7 +220,7 @@ ApplicationWindow {
                             }
                             MouseArea {
                                 anchors.fill: parent
-                                onClicked: backend.selectSection(modelData.key)
+                                onClicked: win.navigate(modelData.key)
                             }
                         }
                     }
@@ -259,11 +309,12 @@ ApplicationWindow {
                 color: theme.background
 
                 ColumnLayout {
+                    visible: backend.currentSection === "overview"
                     anchors.fill: parent
                     anchors.leftMargin: 36
                     anchors.rightMargin: 36
-                    anchors.topMargin: 20
-                    anchors.bottomMargin: 15
+                    anchors.topMargin: win.compact ? 13 : 20
+                    anchors.bottomMargin: win.compact ? 9 : 15
                     spacing: 0
 
                     RowLayout {
@@ -274,6 +325,27 @@ ApplicationWindow {
                             color: win.softText
                             font.pixelSize: 10
                             font.letterSpacing: 1.35
+                        }
+                        TextField {
+                            id: topSearch
+                            objectName: "topSearch"
+                            Layout.preferredWidth: 270
+                            Layout.preferredHeight: 32
+                            placeholderText: qsTr("Buscar o pedir algo…")
+                            text: win.searchText
+                            font.pixelSize: 10
+                            color: theme.foreground
+                            background: Rectangle {
+                                radius: 9
+                                color: win.surface
+                                border.color: topSearch.activeFocus ? theme.accent : win.line
+                            }
+                            onAccepted: {
+                                win.searchText = text
+                                if (win.searchText.trim().length > 0)
+                                    win.navigate("search")
+                            }
+                            onTextEdited: win.searchText = text
                         }
                         Rectangle {
                             Layout.preferredWidth: 114
@@ -316,7 +388,7 @@ ApplicationWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: 20
+                        Layout.topMargin: win.compact ? 12 : 20
                         spacing: 18
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -324,7 +396,7 @@ ApplicationWindow {
                             Label {
                                 text: qsTr("Tu trabajo, en movimiento.")
                                 color: theme.foreground
-                                font.pixelSize: 29
+                                font.pixelSize: win.compact ? 25 : 29
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: -0.7
                             }
@@ -359,8 +431,8 @@ ApplicationWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 94
-                        Layout.topMargin: 18
+                        Layout.preferredHeight: win.compact ? 72 : 94
+                        Layout.topMargin: win.compact ? 12 : 18
                         radius: 17
                         color: win.surface
                         border.color: win.line
@@ -477,7 +549,7 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.topMargin: 17
+                        Layout.topMargin: win.compact ? 11 : 17
                         spacing: 18
 
                         ColumnLayout {
@@ -507,7 +579,7 @@ ApplicationWindow {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                Layout.minimumHeight: 180
+                                Layout.minimumHeight: win.compact ? 160 : 180
                                 radius: 15
                                 color: win.surface
                                 border.color: win.line
@@ -614,7 +686,15 @@ ApplicationWindow {
                                             }
                                         }
                                         Item { Layout.fillWidth: true }
-                                        Label { text: qsTr("Ver fuentes  ↗"); color: theme.accent; font.pixelSize: 10 }
+                                        Label {
+                                            text: qsTr("Ver fuentes  ↗")
+                                            color: theme.accent
+                                            font.pixelSize: 10
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                onClicked: win.navigate("brain")
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -658,7 +738,15 @@ ApplicationWindow {
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                 }
-                                Label { text: qsTr("Ver todo  →"); color: theme.accent; font.pixelSize: 10 }
+                                Label {
+                                    text: qsTr("Ver todo  →")
+                                    color: theme.accent
+                                    font.pixelSize: 10
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: win.navigate("agents")
+                                    }
+                                }
                             }
 
                             Repeater {
@@ -669,7 +757,7 @@ ApplicationWindow {
                                 delegate: Rectangle {
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 49
+                                    Layout.preferredHeight: win.compact ? 43 : 49
                                     radius: 12
                                     color: win.surface
                                     border.color: win.line
@@ -740,7 +828,7 @@ ApplicationWindow {
                             }
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 165
+                                Layout.preferredHeight: win.compact ? 125 : 165
                                 radius: 15
                                 color: win.surface
                                 border.color: win.line
@@ -760,11 +848,11 @@ ApplicationWindow {
                                         delegate: RowLayout {
                                             required property var modelData
                                             Layout.fillWidth: true
-                                            Layout.preferredHeight: 33
-                                            spacing: 9
+                                            Layout.preferredHeight: win.compact ? 25 : 33
+                                            spacing: win.compact ? 6 : 9
                                             Rectangle {
-                                                Layout.preferredWidth: 27
-                                                Layout.preferredHeight: 27
+                                                Layout.preferredWidth: win.compact ? 22 : 27
+                                                Layout.preferredHeight: win.compact ? 22 : 27
                                                 radius: 10
                                                 color: modelData.color
                                                 opacity: 0.13
@@ -811,7 +899,7 @@ ApplicationWindow {
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 100
+                                Layout.preferredHeight: win.compact ? 75 : 100
                                 radius: 15
                                 color: win.surface
                                 border.color: win.line
@@ -859,14 +947,85 @@ ApplicationWindow {
                                 }
                             }
 
-                            Item { Layout.fillHeight: true }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.topMargin: 8
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: qsTr("Agenda de hoy")
+                                    color: theme.foreground
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                }
+                                Label { text: qsTr("HOY"); color: win.softText; font.pixelSize: 8; font.letterSpacing: 0.8 }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.minimumHeight: win.compact ? 74 : 124
+                                radius: 15
+                                color: win.surface
+                                border.color: win.line
+                                border.width: 1
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: win.compact ? 8 : 12
+                                    spacing: win.compact ? 1 : 4
+                                    Repeater {
+                                        model: [
+                                            { time: "14:30", title: qsTr("Revisión de proyecto Norte"), detail: qsTr("Sala de equipo · 30 min") },
+                                            { time: "16:00", title: qsTr("Resumen semanal"), detail: qsTr("Preparación local · 15 min") }
+                                        ]
+                                        delegate: RowLayout {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            spacing: 9
+                                            Label {
+                                                Layout.preferredWidth: 39
+                                                text: modelData.time
+                                                color: theme.accent
+                                                font.pixelSize: win.compact ? 8 : 9
+                                                font.weight: Font.DemiBold
+                                            }
+                                            Rectangle {
+                                                Layout.preferredWidth: 2
+                                                Layout.fillHeight: true
+                                                radius: 1
+                                                color: theme.accent
+                                                opacity: 0.45
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 3
+                                                Label {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.title
+                                                    color: theme.foreground
+                                                    font.pixelSize: win.compact ? 8 : 9
+                                                    font.weight: Font.DemiBold
+                                                    elide: Text.ElideRight
+                                                }
+                                                Label {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.detail
+                                                    color: win.softText
+                                                    font.pixelSize: win.compact ? 7 : 8
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 54
-                        Layout.topMargin: 10
+                        Layout.preferredHeight: win.compact ? 48 : 54
+                        Layout.topMargin: win.compact ? 7 : 10
                         radius: 15
                         color: win.surface
                         border.color: backend.composerFocused ? theme.accent : win.line
@@ -930,7 +1089,7 @@ ApplicationWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.topMargin: 5
+                        Layout.topMargin: win.compact ? 3 : 5
                         Label {
                             Layout.fillWidth: true
                             text: qsTr("Los agentes trabajan con permisos limitados. Las acciones importantes esperan tu aprobación.")
@@ -940,10 +1099,297 @@ ApplicationWindow {
                         Label { text: qsTr("Ctrl + ↵ para iniciar · ? atajos"); color: win.softText; font.pixelSize: 9 }
                     }
                 }
+
+                ColumnLayout {
+                    visible: backend.currentSection !== "overview"
+                    anchors.fill: parent
+                    anchors.leftMargin: 34
+                    anchors.rightMargin: 34
+                    anchors.topMargin: 22
+                    anchors.bottomMargin: 22
+                    spacing: 18
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label {
+                            Layout.fillWidth: true
+                            text: qsTr("ESPACIO PERSONAL  /  ") + win.activeTitle
+                            color: win.softText
+                            font.pixelSize: 10
+                            font.letterSpacing: 0.7
+                        }
+                        TextField {
+                            id: sectionSearch
+                            objectName: "sectionSearch"
+                            Layout.preferredWidth: 280
+                            placeholderText: qsTr("Buscar en esta vista…")
+                            text: win.searchText
+                            visible: backend.currentSection === "search"
+                            onTextEdited: win.searchText = text
+                            onAccepted: win.navigate("search")
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 32
+                            Layout.preferredHeight: 32
+                            radius: 16
+                            color: win.surfaceRaised
+                            Label { anchors.centerIn: parent; text: "M"; color: theme.foreground; font.pixelSize: 11; font.bold: true }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 14
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 5
+                                Label {
+                                    objectName: "sectionHeading"
+                                    text: win.activeTitle
+                                color: theme.foreground
+                                font.pixelSize: 28
+                                font.weight: Font.DemiBold
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: backend.currentSection === "inbox" ? qsTr("Revisa lo que requiere criterio humano y decide sin perder el contexto.")
+                                      : backend.currentSection === "agents" ? qsTr("Estado, actividad y controles rápidos de tu equipo.")
+                                      : backend.currentSection === "brain" ? qsTr("Fuentes y recuerdos compartidos, con su origen siempre visible.")
+                                      : backend.currentSection === "routines" ? qsTr("Automatizaciones locales de ejemplo; tú decides cuándo se ejecutan.")
+                                      : qsTr("Coincidencias en el espacio de demostración.")
+                                color: win.softText
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                        Rectangle {
+                            objectName: "createAgentButton"
+                            Layout.preferredWidth: 122
+                            Layout.preferredHeight: 36
+                            radius: 10
+                            color: theme.accent
+                            visible: backend.currentSection === "agents"
+                            RowLayout {
+                                anchors.centerIn: parent
+                                spacing: 6
+                                Label { text: "+"; color: theme.accentForeground; font.pixelSize: 17 }
+                                Label {
+                                        text: qsTr("Nuevo agente")
+                                    color: theme.accentForeground
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: newAgentDialog.open()
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Repeater {
+                            model: [
+                                { label: qsTr("Todo"), section: "overview" },
+                                { label: qsTr("Decisiones"), section: "inbox" },
+                                { label: qsTr("Agentes"), section: "agents" },
+                                { label: qsTr("Memoria"), section: "brain" },
+                                { label: qsTr("Rutinas"), section: "routines" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                Layout.preferredWidth: Math.max(70, tabLabel.implicitWidth + 24)
+                                Layout.preferredHeight: 31
+                                radius: 9
+                                color: backend.currentSection === modelData.section ? win.surfaceRaised : "transparent"
+                                border.color: backend.currentSection === modelData.section ? win.line : "transparent"
+                                Label {
+                                    id: tabLabel
+                                    anchors.centerIn: parent
+                                    text: modelData.label
+                                    color: backend.currentSection === modelData.section ? theme.foreground : win.softText
+                                    font.pixelSize: 10
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: win.navigate(modelData.section)
+                                }
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                        Label {
+                            text: qsTr("SOLO DATOS FICTICIOS")
+                            color: win.softText
+                            font.pixelSize: 9
+                            font.letterSpacing: 0.8
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        columns: width > 760 ? 2 : 1
+                        columnSpacing: 14
+                        rowSpacing: 12
+
+                        Repeater {
+                            model: backend.currentSection === "inbox" ? [
+                                { icon: "↗", title: qsTr("Guardar resumen del mercado"), detail: qsTr("Luna · 3 fuentes revisadas · hace 4 min"), action: "approve", actionLabel: qsTr("Aprobar"), tone: "warm" },
+                                { icon: "✉", title: qsTr("Enviar actualización semanal"), detail: qsTr("Borrador listo · requiere confirmación"), action: "dismiss", actionLabel: qsTr("Posponer"), tone: "normal" }
+                            ] : backend.currentSection === "agents" ? [
+                                { icon: "✳", title: qsTr("Luna · Investigación"), detail: qsTr("Preparó un resumen y espera revisión."), action: "open-room", actionLabel: qsTr("Abrir sala"), tone: "warm" },
+                                { icon: "◌", title: qsTr("Nico · Organización"), detail: backend.nicoPaused ? qsTr("En pausa · progreso conservado") : qsTr("Ordenando tus notas · 68 %"), action: "toggle-nico", actionLabel: backend.nicoPaused ? qsTr("Reanudar") : qsTr("Pausar"), tone: "normal" },
+                                { icon: "⌘", title: qsTr("Ada · Documentos"), detail: qsTr("Revisando documentos · 37 %"), action: "open-room", actionLabel: qsTr("Abrir sala"), tone: "normal" },
+                                { icon: "✧", title: qsTr("Sol · Escritura"), detail: qsTr("Disponible para una nueva tarea."), action: "open-room", actionLabel: qsTr("Asignar"), tone: "normal" }
+                            ] : backend.currentSection === "brain" ? [
+                                { icon: "◈", title: qsTr("Preferencias del proyecto Norte"), detail: qsTr("Recuerdo · añadido hoy · fuente: notas del proyecto"), action: "refresh-memory", actionLabel: qsTr("Ver fuente"), tone: "normal" },
+                                { icon: "▤", title: qsTr("Resumen de mercado"), detail: qsTr("Documento · 3 fuentes enlazadas · actualizado hace 4 min"), action: "refresh-memory", actionLabel: qsTr("Abrir"), tone: "normal" },
+                                { icon: "⌕", title: qsTr("Buscar en la memoria"), detail: qsTr("Explora 12 fuentes y 38 recuerdos compartidos."), action: "refresh-memory", actionLabel: qsTr("Buscar"), tone: "normal" }
+                            ] : backend.currentSection === "routines" ? [
+                                { icon: "↻", title: qsTr("Resumen semanal del proyecto"), detail: qsTr("Cada viernes · recopila avances y decisiones"), action: "toggle-routine", actionLabel: backend.routineEnabled ? qsTr("Pausar") : qsTr("Activar"), tone: backend.routineEnabled ? "green" : "normal" },
+                                { icon: "◷", title: qsTr("Preparar agenda de equipo"), detail: qsTr("Cada lunes · borrador para revisión humana"), action: "open-room", actionLabel: qsTr("Ver borrador"), tone: "normal" }
+                            ] : [
+                                { icon: "◈", title: qsTr("Resumen del mercado"), detail: qsTr("Luna · proyecto Norte · decisión pendiente · 3 fuentes"), action: "open-room", actionLabel: qsTr("Ver"), tone: "warm" },
+                                { icon: "✳", title: qsTr("Organización de notas"), detail: qsTr("Nico · tarea activa · 68 %"), action: "toggle-nico", actionLabel: backend.nicoPaused ? qsTr("Reanudar") : qsTr("Pausar"), tone: "normal" },
+                                { icon: "◷", title: qsTr("Revisión de proyecto Norte"), detail: qsTr("Agenda · hoy a las 14:30"), action: "open-room", actionLabel: qsTr("Ver"), tone: "normal" },
+                                { icon: "⌘", title: qsTr("Ada · Documentos"), detail: qsTr("Revisando documentos · 37 %"), action: "open-room", actionLabel: qsTr("Abrir sala"), tone: "normal" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                visible: backend.currentSection !== "search"
+                                         || modelData.title.toLowerCase().includes(win.searchText.trim().toLowerCase())
+                                         || modelData.detail.toLowerCase().includes(win.searchText.trim().toLowerCase())
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 104
+                                radius: 14
+                                color: win.surface
+                                border.width: 1
+                                border.color: modelData.tone === "warm" ? Qt.darker(win.warm, theme.light ? 1.15 : 1.8) : win.line
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 15
+                                    spacing: 12
+                                    Rectangle {
+                                        Layout.preferredWidth: 34
+                                        Layout.preferredHeight: 34
+                                        radius: 11
+                                        color: modelData.tone === "warm" ? win.warm : modelData.tone === "green" ? win.green : theme.accent
+                                        opacity: 0.16
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: modelData.icon
+                                            color: modelData.tone === "warm" ? win.warm : modelData.tone === "green" ? win.green : theme.accent
+                                            font.pixelSize: 15
+                                        }
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 5
+                                        Label {
+                                            Layout.fillWidth: true
+                                            text: modelData.title
+                                            color: theme.foreground
+                                            font.pixelSize: 12
+                                            font.weight: Font.DemiBold
+                                            elide: Text.ElideRight
+                                        }
+                                        Label {
+                                            Layout.fillWidth: true
+                                            text: modelData.detail
+                                            color: win.softText
+                                            font.pixelSize: 10
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+                                    Rectangle {
+                                        Layout.preferredWidth: 86
+                                        Layout.preferredHeight: 30
+                                        radius: 9
+                                        color: modelData.action === "approve" ? theme.accent : win.surfaceRaised
+                                        Label {
+                                            anchors.centerIn: parent
+                                            text: modelData.actionLabel
+                                            color: modelData.action === "approve" ? theme.accentForeground : theme.foreground
+                                            font.pixelSize: 9
+                                            font.weight: Font.DemiBold
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            onClicked: {
+                                                if (modelData.action === "approve") backend.approve()
+                                                else if (modelData.action === "dismiss") backend.dismissApproval()
+                                                else backend.runSectionAction(modelData.action)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                            Item {
+                                visible: backend.currentSection === "agents" && customAgents.count > 0
+                                Layout.fillWidth: true
+                                Layout.columnSpan: 2
+                                Layout.preferredHeight: customAgents.count * 104 + Math.max(0, customAgents.count - 1) * 12
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    spacing: 12
+                                    Repeater {
+                                        model: customAgents
+                                        delegate: Rectangle {
+                                            required property string name
+                                            required property string role
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 104
+                                            radius: 14
+                                            color: win.surface
+                                            border.color: win.line
+                                            border.width: 1
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.margins: 15
+                                                spacing: 12
+                                                Rectangle {
+                                                    Layout.preferredWidth: 34
+                                                    Layout.preferredHeight: 34
+                                                    radius: 11
+                                                    color: theme.accent
+                                                    opacity: 0.16
+                                                    Label { anchors.centerIn: parent; text: "✳"; color: theme.accent; font.pixelSize: 15 }
+                                                }
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 5
+                                                    Label { Layout.fillWidth: true; text: name; color: theme.foreground; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                                    Label { Layout.fillWidth: true; text: role; color: win.softText; font.pixelSize: 10 }
+                                                }
+                                                Label { text: qsTr("Disponible"); color: win.green; font.pixelSize: 10 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Label {
+                                objectName: "searchEmptyState"
+                                visible: backend.currentSection === "search" && !win.hasSearchResult()
+                                Layout.columnSpan: 2
+                                Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+                                Layout.topMargin: 36
+                                text: qsTr("No hay resultados para esta búsqueda.")
+                                color: win.softText
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
+                }
             }
         }
-    }
-
+    
     Popup {
         id: shortcuts
         objectName: "help"
@@ -962,6 +1408,8 @@ ApplicationWindow {
             Repeater {
                 model: [
                     { keys: "Ctrl + ↵", action: qsTr("Iniciar o pausar una tarea") },
+                    { keys: "Ctrl + 1–5", action: qsTr("Cambiar de sección") },
+                    { keys: "Ctrl + N", action: qsTr("Crear un agente de demostración") },
                     { keys: "?", action: qsTr("Mostrar estos atajos") },
                     { keys: "Q", action: qsTr("Salir") }
                 ]
@@ -972,6 +1420,40 @@ ApplicationWindow {
                     Label { text: modelData.action; color: theme.foreground; font.pixelSize: 11 }
                 }
             }
+        }
+    }
+
+    Dialog {
+        id: newAgentDialog
+        objectName: "newAgentDialog"
+        anchors.centerIn: Overlay.overlay
+        modal: true
+        title: qsTr("Crear agente de demostración")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Material.roundedScale: theme.radius
+        background: Rectangle {
+            color: win.surface
+            border.color: win.line
+            radius: theme.radius
+        }
+        onOpened: {
+            agentName.text = ""
+            agentName.forceActiveFocus()
+        }
+        onAccepted: {
+            const name = agentName.text.trim()
+            if (name.length > 0) {
+                customAgents.append({ name: name, role: qsTr("Agente creado en esta sesión") })
+                backend.notify(qsTr("Agente “%1” añadido a la demostración.").arg(name))
+                win.navigate("agents")
+            }
+        }
+        TextField {
+            id: agentName
+            objectName: "agentName"
+            implicitWidth: 330
+            placeholderText: qsTr("Nombre del agente")
+            onAccepted: newAgentDialog.accept()
         }
     }
 }

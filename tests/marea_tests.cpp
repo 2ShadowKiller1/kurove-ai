@@ -188,6 +188,15 @@ private slots:
         QVERIFY(backend.notice().contains("revisar notas"));
         backend.sendMessage("  ");
         QVERIFY(backend.notice().contains("revisar notas"));
+
+        backend.runSectionAction("toggle-routine");
+        QVERIFY(!backend.routineEnabled());
+        backend.runSectionAction("toggle-routine");
+        QVERIFY(backend.routineEnabled());
+        backend.runSectionAction("toggle-nico");
+        QVERIFY(backend.nicoPaused());
+        backend.runSectionAction("toggle-nico");
+        QVERIFY(!backend.nicoPaused());
     }
 
     void themeFallsBack() {
@@ -408,6 +417,59 @@ private slots:
         QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, approve->mapToScene(QPointF(approve->width() / 2, approve->height() / 2)).toPoint());
         QCOMPARE(backend.pendingCount(), 0);
         QVERIFY(item(window->contentItem(), "dismissButton"));
+
+        auto *agentsNav = item(window->contentItem(), "nav-agents");
+        QVERIFY(agentsNav);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          agentsNav->mapToScene(QPointF(agentsNav->width() / 2, agentsNav->height() / 2)).toPoint());
+        QCOMPARE(backend.currentSection(), QString("agents"));
+        QTRY_COMPARE(item(window->contentItem(), "sectionHeading")->property("text").toString(), QString("Agentes"));
+        auto *overviewNav = item(window->contentItem(), "nav-overview");
+        QVERIFY(overviewNav);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          overviewNav->mapToScene(QPointF(overviewNav->width() / 2, overviewNav->height() / 2)).toPoint());
+        QCOMPARE(backend.currentSection(), QString("overview"));
+
+        auto *search = item(window->contentItem(), "topSearch");
+        QVERIFY(search);
+        search->forceActiveFocus();
+        for (const char key : QByteArray("Norte"))
+            QTest::keyClick(window, key);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(backend.currentSection(), QString("search"));
+        QTRY_COMPARE(item(window->contentItem(), "sectionHeading")->property("text").toString(),
+                     QString("Resultados de búsqueda"));
+        QVERIFY(!item(window->contentItem(), "searchEmptyState")->isVisible());
+        auto *sectionSearch = item(window->contentItem(), "sectionSearch");
+        QVERIFY(sectionSearch);
+        sectionSearch->forceActiveFocus();
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        for (const char key : QByteArray("no-match"))
+            QTest::keyClick(window, key);
+        QVERIFY(item(window->contentItem(), "searchEmptyState")->isVisible());
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          overviewNav->mapToScene(QPointF(overviewNav->width() / 2, overviewNav->height() / 2)).toPoint());
+        QVERIFY(!search->hasActiveFocus());
+
+        QTest::keyClick(window, Qt::Key_3, Qt::ControlModifier);
+        QCOMPARE(backend.currentSection(), QString("agents"));
+        auto *createAgent = item(window->contentItem(), "createAgentButton");
+        QVERIFY(createAgent);
+        QTRY_VERIFY_WITH_TIMEOUT(createAgent->width() > 0 && createAgent->height() > 0, 3000);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          createAgent->mapToScene(QPointF(createAgent->width() / 2, createAgent->height() / 2)).toPoint());
+        auto *createDialog = window->findChild<QObject *>("newAgentDialog");
+        QVERIFY(createDialog);
+        QTRY_VERIFY(createDialog->property("opened").toBool());
+        auto *agentName = item(window->contentItem(), "agentName");
+        QVERIFY(agentName);
+        agentName->forceActiveFocus();
+        for (const char key : QByteArray("Atlas"))
+            QTest::keyClick(window, key);
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_VERIFY(!createDialog->property("visible").toBool());
+        QVERIFY(backend.notice().contains("Atlas"));
+        QCOMPARE(backend.currentSection(), QString("agents"));
 
         QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
         QVERIFY(backend.working());

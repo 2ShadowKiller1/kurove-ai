@@ -44,6 +44,24 @@ void Backend::notify(const QString &message) {
     emit noticeChanged();
 }
 
+void Backend::runSectionAction(const QString &action) {
+    if (action == QStringLiteral("toggle-routine")) {
+        m_routineEnabled = !m_routineEnabled;
+        emit routineEnabledChanged();
+        notify(m_routineEnabled ? tr("Rutina activada para la próxima ejecución.")
+                                : tr("Rutina pausada. Puedes reanudarla cuando quieras."));
+    } else if (action == QStringLiteral("toggle-nico")) {
+        m_nicoPaused = !m_nicoPaused;
+        emit nicoPausedChanged();
+        notify(m_nicoPaused ? tr("Nico pausado. Su progreso se conserva.")
+                            : tr("Nico reanudado."));
+    } else if (action == QStringLiteral("refresh-memory")) {
+        notify(tr("Memoria de demostración actualizada."));
+    } else if (action == QStringLiteral("open-room")) {
+        notify(tr("Sala de demostración abierta."));
+    }
+}
+
 void Backend::setComposerFocused(bool focused) {
     if (m_composerFocused == focused)
         return;
