@@ -21,6 +21,11 @@ target_link_libraries(marea_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
 target_compile_options(marea_core PUBLIC -Wall -Wextra)
 
+include(GNUInstallDirs)
+target_compile_definitions(marea_core PUBLIC
+  MAREA_SOURCE_CORE_SCRIPT="${CMAKE_SOURCE_DIR}/plugin/marea_core.py"
+  MAREA_INSTALL_CORE_SCRIPT="${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_DATADIR}/marea/marea_core.py")
+
 add_executable(marea src/main.cpp src/resources.qrc)
 target_link_libraries(marea PRIVATE marea_core)
 
@@ -33,8 +38,8 @@ set_tests_properties(marea_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscree
 
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.
-include(GNUInstallDirs)
 install(TARGETS marea RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES plugin/marea_core.py DESTINATION ${CMAKE_INSTALL_DATADIR}/marea)
 install(FILES share/marea.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/marea.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/marea)

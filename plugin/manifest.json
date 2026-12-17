@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "nightmare.marea",
+  "name": "Marea",
+  "version": "0.3.0",
+  "author": "nightmare",
+  "description": "Notch superior con espacio personal AI (Codex), contexto local explícito, aprobaciones, multimedia y utilidades.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Marea",
+    "description": "Espacio AI en el notch, decisiones, contexto local, multimedia y agenda.",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "centerBegin"
+  }
+}

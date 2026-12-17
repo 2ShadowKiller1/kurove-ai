@@ -13,6 +13,7 @@
 #include "backend.h"
 #include "theme.h"
 #include "translator.h"
+#include "windowcontroller.h"
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
@@ -34,15 +35,31 @@ int main(int argc, char *argv[]) {
 
     Theme theme;
     Backend backend;
+    WindowController windowController;
+    const bool startWorkspace = app.arguments().contains(QStringLiteral("--workspace"));
+    if (startWorkspace)
+        backend.setInitialSurfaceMode(2);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("backend", &backend);
+    engine.rootContext()->setContextProperty("windowController", &windowController);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+    if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst())) {
+        windowController.attach(window);
+        if (startWorkspace) {
+            QMetaObject::invokeMethod(window, "setSurfaceMode", Q_ARG(QVariant, 2));
+        } else if (qEnvironmentVariableIsEmpty("OMARCHY_LOOK_SCREENSHOT")) {
+            QTimer::singleShot(700, &windowController, [&windowController] {
+                windowController.pin();
+                windowController.positionAtTopCenter();
+            });
+        }
+    }
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

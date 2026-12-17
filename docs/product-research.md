@@ -37,7 +37,7 @@ in December 2026 but early-stage; HyprChat is a small MIT QML project; Meo AI
 inherits GPL-3.0 from Newelle; A2UI lists React, Angular, Lit, Flutter,
 SwiftUI and Jetpack Compose renderers.
 
-## Marea's proposed angle
+## Marea's product direction and implementation plan
 
 The opportunity is not “Agently but in QML.” Explore a Linux-native,
 local-first command center that can eventually bring together agent sessions
@@ -45,15 +45,30 @@ from user-selected runtimes, make trust boundaries visible, and keep approvals
 fast to review. Start with one cohesive home surface rather than reproducing
 every Agently section.
 
-1. **Now — visual prototype:** fictional activity, approval queue, team roster,
-   agenda, shared-memory highlights, searchable sample content, and session-only
-   demo-agent creation; no provider, persistent storage, or external actions.
-2. **Next — product decisions:** choose the first real workflow, define
-   local-data ownership and permissions, and decide which existing runtimes
-   (if any) to orchestrate.
-3. **Later — safe execution:** keep orchestration off the GUI thread, make
-   approvals explicit and auditable, and render any agent-authored UI from a
-   constrained declarative schema rather than executable QML.
+1. **Working assistant:** chat with a configured runtime, preserve conversation
+   context, support cancellation/errors, and make provider/data behavior visible.
+   First runtime is the user's existing Codex login; there is no local model
+   installed on this machine. The notch integration is deployed with ephemeral
+   Codex turns, a read-only sandbox, and in-memory history. It is intentionally
+   a verified first slice, not a complete agent workspace.
+2. **Sessions and roles:** persist named chats locally, let the user create
+   role instructions and select among actually configured models/runtimes.
+   Store data under Marea's own app-data directory; do not copy credentials or
+   infer that every provider can share one conversation.
+3. **Work context:** add explicitly selected local files and app data, with
+   source attribution and per-source permissions. No implicit inbox, calendar,
+   filesystem, or screen access.
+4. **Actions and approvals:** build a review queue for proposed tool calls.
+   Every external action requires a visible per-action approval, with an audit
+   record and a cancel path. Start with reversible, narrow Omarchy actions.
+5. **Rooms, routines, and canvas:** only after single-agent sessions, context,
+   and approval flows are reliable; add collaboration and scheduled work with
+   opt-in schedules, clear ownership, and an easy pause.
+
+Do not add local-model packages, provider accounts, or background network calls
+without explicit user authorization. Keep orchestration off the GUI thread and
+render agent-authored UI only from a constrained declarative schema, never
+executable QML.
 
 ## Visual and motion notes
 

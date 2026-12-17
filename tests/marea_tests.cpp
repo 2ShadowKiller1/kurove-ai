@@ -16,6 +16,7 @@
 #include "backend.h"
 #include "theme.h"
 #include "translator.h"
+#include "windowcontroller.h"
 
 namespace {
 
@@ -29,9 +30,6 @@ int lines(const QString &path) {
     return file.open(QIODevice::ReadOnly) ? file.readAll().count('\n') : 0;
 }
 
-// The window's item with this objectName. What a Repeater, ListView or Loader
-// makes isn't a QObject child of the window, so findChild never finds it; walk
-// the items instead. Popups aren't items: find those with findChild.
 QQuickItem *item(QQuickItem *from, const QString &name) {
     for (auto *child : from->childItems()) {
         if (child->objectName() == name)
@@ -42,11 +40,17 @@ QQuickItem *item(QQuickItem *from, const QString &name) {
     return nullptr;
 }
 
-// A hyprctl that answers with response.json beside it and counts its calls.
 QString fakeHyprctl(const QString &directory) {
     const QString command = directory + "/hyprctl";
     write(command, "#!/bin/bash\necho >> '" + directory.toUtf8() + "/calls'\ncat '" + directory.toUtf8()
                        + "/response.json'\n");
+    QFile::setPermissions(command, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    return command;
+}
+
+QString fakeCodex(const QString &directory, const QByteArray &scriptBody) {
+    const QString command = directory + "/fake-codex";
+    write(command, "#!/usr/bin/env python3\n" + scriptBody);
     QFile::setPermissions(command, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     return command;
 }
@@ -56,7 +60,6 @@ QJsonObject readCatalog(const QString &path) {
     return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
 }
 
-// The placeholders in a text, sorted: %1 to %99, and the count (%n, %Ln).
 QStringList placeholders(const QString &text) {
     static const QRegularExpression placeholder("%L?(?:[1-9][0-9]?|n)");
     QStringList found;
@@ -66,10 +69,6 @@ QStringList placeholders(const QString &text) {
     return found;
 }
 
-// Every text the sources hand to qsTr() or tr(), and whether a call passes it
-// a count. It walks the code a token at a time, so a string never hides a
-// comment or the other way round, C++'s adjacent literals join, and QML's
-// single quotes count. A text that isn't a literal can't be in a catalog.
 QMap<QString, bool> translatables(const QString &folder, QStringList *problems) {
     QMap<QString, bool> found;
     for (const QFileInfo &info : QDir(folder).entryInfoList({"*.qml", "*.js", "*.cpp", "*.h"}, QDir::Files)) {
@@ -135,7 +134,6 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
                     literal(&text);
                     skipSpace();
                 } while (i < code.size() && code[i] == '"');
-                // The arguments after the text, to the call's closing parenthesis.
                 int depth = 0, commas = 0;
                 while (i < code.size()) {
                     const QChar d = code[i];
@@ -161,6 +159,27 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
     return found;
 }
 
+struct EnvGuard {
+    QMap<QByteArray, QByteArray> saved;
+    QSet<QByteArray> unset;
+    void set(const char *key, const QByteArray &val) {
+        QByteArray k(key);
+        if (!saved.contains(k) && !unset.contains(k)) {
+            if (qEnvironmentVariableIsSet(key))
+                saved.insert(k, qgetenv(key));
+            else
+                unset.insert(k);
+        }
+        qputenv(key, val);
+    }
+    ~EnvGuard() {
+        for (auto it = saved.begin(); it != saved.end(); ++it)
+            qputenv(it.key().constData(), it.value());
+        for (const QByteArray &k : unset)
+            qunsetenv(k.constData());
+    }
+};
+
 } // namespace
 
 class MareaTests : public QObject {
@@ -169,34 +188,108 @@ class MareaTests : public QObject {
 private slots:
     void initTestCase() { QQuickStyle::setStyle("Material"); }
 
-    void mockAgentActionsStayLocal() {
+    void realBackendPersistsSessionsRolesSourcesAndApprovals() {
+        QTemporaryDir dir;
+        QDir(dir.path()).mkpath("home/.ssh");
+        QVERIFY(write(dir.path() + "/home/.ssh/id_rsa", "SECRET"));
+        QVERIFY(write(dir.path() + "/home/contexto.txt", "Dato clave de prueba."));
+
+        const QString codex = fakeCodex(dir.path(), R"(
+import json, os, sys, time
+prompt = sys.stdin.read()
+mode = open(os.environ["MAREA_TEST_MODE"]).read().strip()
+if mode == "error":
+    print(json.dumps({"type": "error", "message": "Fallo simulado"}))
+    sys.exit(1)
+if mode == "sleep":
+    time.sleep(10)
+    sys.exit(0)
+if mode != "routine":
+    assert "Dato clave de prueba." in prompt
+reply = (
+    "Respuesta con cita [Fuente: contexto.txt].\n"
+    '<marea_action>{"type":"save_note","title":"Guardar nota","reason":"Respaldo","params":{"filename":"prueba.md","content":"Nota aprobada"}}</marea_action>'
+)
+print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": reply}}))
+)");
+        const QString modeFile = dir.path() + "/mode.txt";
+        QVERIFY(write(modeFile, "ok"));
+
+        EnvGuard env;
+        env.set("HOME", (dir.path() + "/home").toUtf8());
+        env.set("MAREA_DATA_DIR", (dir.path() + "/data").toUtf8());
+        env.set("MAREA_STATE_DIR", (dir.path() + "/state").toUtf8());
+        env.set("MAREA_ALLOW_FAKE_CODEX", "1");
+        env.set("MAREA_CODEX_BIN", codex.toUtf8());
+        env.set("MAREA_TEST_MODE", modeFile.toUtf8());
+
         Backend backend;
-        QCOMPARE(backend.pendingCount(), 1);
-        backend.approve();
+        QTRY_VERIFY(!backend.sessions().isEmpty());
         QCOMPARE(backend.pendingCount(), 0);
-        QVERIFY(backend.notice().contains("aprobación"));
 
-        backend.selectSection("inbox");
-        QCOMPARE(backend.currentSection(), QString("inbox"));
+        backend.saveRole("", "Editor", "Síntesis", "Resume brevemente.");
+        QTRY_COMPARE(backend.roles().size(), 5);
 
-        backend.startWork();
+        backend.addSource(dir.path() + "/home/.ssh/id_rsa");
+        QTRY_VERIFY(!backend.errorText().isEmpty());
+        QCOMPARE(backend.sources().size(), 0);
+
+        backend.addSource(dir.path() + "/home/contexto.txt");
+        QTRY_COMPARE(backend.sources().size(), 1);
+        QVERIFY(backend.hasSourceAttached(backend.sources().first().toMap().value("id").toString()));
+
+        backend.sendMessage("Resume y guarda");
         QVERIFY(backend.working());
-        backend.startWork();
-        QVERIFY(!backend.working());
+        QTRY_VERIFY(!backend.working());
+        QCOMPARE(backend.conversation().size(), 2);
+        QCOMPARE(backend.pendingCount(), 1);
 
-        backend.sendMessage("revisar notas");
-        QVERIFY(backend.notice().contains("revisar notas"));
-        backend.sendMessage("  ");
-        QVERIFY(backend.notice().contains("revisar notas"));
+        backend.approve();
+        QTRY_COMPARE(backend.pendingCount(), 0);
+        QVERIFY(QFileInfo::exists(dir.path() + "/data/notes/prueba.md"));
+        QVERIFY(!backend.auditEntries().isEmpty());
 
-        backend.runSectionAction("toggle-routine");
-        QVERIFY(!backend.routineEnabled());
-        backend.runSectionAction("toggle-routine");
-        QVERIFY(backend.routineEnabled());
-        backend.runSectionAction("toggle-nico");
-        QVERIFY(backend.nicoPaused());
-        backend.runSectionAction("toggle-nico");
-        QVERIFY(!backend.nicoPaused());
+        // Error path preserves draft.
+        QVERIFY(write(modeFile, "error"));
+        backend.sendMessage("Consulta con fallo");
+        QTRY_VERIFY(!backend.working());
+        QCOMPARE(backend.lastTurnOutcome(), QString("error"));
+        QCOMPARE(backend.draftRestore(), QString("Consulta con fallo"));
+
+        // Cancel path.
+        QVERIFY(write(modeFile, "sleep"));
+        backend.sendMessage("Consulta cancelable");
+        QVERIFY(backend.working());
+        backend.cancelTurn();
+        QTRY_VERIFY(!backend.working());
+        QCOMPARE(backend.lastTurnOutcome(), QString("cancelled"));
+
+        // Timeout path.
+        backend.setRequestTimeoutMs(900);
+        backend.sendMessage("Consulta que expira");
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.working(), 4000);
+        QCOMPARE(backend.lastTurnOutcome(), QString("timeout"));
+
+        // Direct note + Tray + Canvas + Room + Routine paths.
+        backend.saveNoteDirect("escritorio.md", "Nota desde Backend C++.");
+        QTRY_COMPARE(backend.notes().size(), 2);
+
+        backend.addTrayFile(dir.path() + "/home/contexto.txt");
+        QTRY_COMPARE(backend.tray().size(), 1);
+
+        QVERIFY(write(modeFile, "ok"));
+        backend.setRequestTimeoutMs(10000);
+        backend.sendRoom("Coordinar contexto", {"marea-research", "marea-lead"});
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.working(), 5000);
+        QVERIFY(backend.conversation().last().toMap().value("roomContributions").toList().size() >= 2);
+
+        backend.saveRoutine("", "Chequeo", "Revisa notas", "marea-lead", "manual", "");
+        QTRY_COMPARE(backend.routines().size(), 1);
+        QVERIFY(write(modeFile, "routine"));
+        const QString rid = backend.routines().first().toMap().value("id").toString();
+        backend.runRoutine(rid);
+        QTRY_VERIFY_WITH_TIMEOUT(!backend.working(), 5000);
+        QCOMPARE(backend.routines().first().toMap().value("lastStatus").toString(), QString("ok"));
     }
 
     void themeFallsBack() {
@@ -228,15 +321,12 @@ private slots:
     }
 
     void themeAsksHyprlandAgainOnlyWhenItReloads() {
-        // The fake Hyprland lives outside the theme directory, whose changes
-        // the Theme also follows.
         QTemporaryDir dir, hypr;
         const QString command = fakeHyprctl(hypr.path());
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":4}"));
         QLocalServer events;
         QVERIFY(events.listen(hypr.filePath("events.sock")));
 
-        // Once on start, and once more when the event socket connects.
         Theme theme(dir.path(), nullptr, command, events.fullServerName());
         QTRY_VERIFY(events.hasPendingConnections());
         QLocalSocket *hyprland = events.nextPendingConnection();
@@ -246,7 +336,6 @@ private slots:
         QVERIFY(write(hypr.filePath("response.json"), "{\"int\":10}"));
         QTest::qWait(300);
         QCOMPARE(lines(hypr.filePath("calls")), 2);
-        // Events arrive in pieces; only a whole configreloaded line counts.
         hyprland->write("activewindow>>kitty,~\nconfigrel");
         hyprland->flush();
         QTest::qWait(100);
@@ -291,7 +380,6 @@ private slots:
     }
 
     void translatorSeesAFirstPick() {
-        // Before the first pick there is no ~/.config/omarchy to watch.
         QTemporaryDir dir;
         QVERIFY(write(dir.path() + "/da.json", R"({"Save": "Gem"})"));
         Translator translator(dir.path() + "/omarchy/language", dir.path());
@@ -311,14 +399,10 @@ private slots:
         QCOMPARE(translator.translate("Main", "%n clips", nullptr, 21), QString("%n клип"));
         QCOMPARE(translator.translate("Main", "%n clips", nullptr, 22), QString("%n клипа"));
         QCOMPARE(translator.translate("Main", "%n clips", nullptr, 25), QString("%n клипов"));
-        // An untranslated counted string falls back to English, with English rules.
         QCOMPARE(translator.translate("Main", "%n files", nullptr, 21), QString("%n files"));
     }
 
     void englishCatalogListsEveryString() {
-        // en.json is what translators work from: every text the sources
-        // translate is in it, as itself or, when counted, as its English
-        // plural forms, and nothing else is.
         const QString sources = QFileInfo(QFINDTESTDATA("../src/Main.qml")).absolutePath();
         QStringList problems;
         const QMap<QString, bool> used = translatables(sources, &problems);
@@ -340,9 +424,6 @@ private slots:
     }
 
     void catalogsMatchTheEnglishOne() {
-        // A catalog may lack a string (it shows in English meanwhile), but what
-        // it has translates something in en.json, with the same placeholders,
-        // and a counted string has every form its language uses.
         const QString folder = QFileInfo(QFINDTESTDATA("../src/i18n/en.json")).absolutePath();
         const QVariantMap english = readCatalog(folder + "/en.json").toVariantMap();
         QStringList problems;
@@ -351,7 +432,6 @@ private slots:
             const QVariantMap catalog = readCatalog(file.filePath()).toVariantMap();
             if (catalog.isEmpty())
                 problems << code + ": not a JSON object, or empty";
-            // Some languages reach a form only at a million ("many" in French).
             QSet<QString> categories{"other", Translator::pluralCategory(code, 1000000)};
             for (long long n = 0; n <= 1000; ++n)
                 categories << Translator::pluralCategory(code, n);
@@ -371,7 +451,6 @@ private slots:
                     for (const QString &category : categories)
                         if (forms.value(category).toString().isEmpty())
                             problems << where + "needs its " + category + " form";
-                    // A form other than "other" may say its number in words.
                     for (auto form = forms.begin(); form != forms.end(); ++form) {
                         const QStringList has = placeholders(form.value().toString());
                         QStringList needed = wanted;
@@ -386,13 +465,25 @@ private slots:
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
     }
 
-    void windowLoadsAndDrivesThePrototype() {
-        // A temp language and theme, so the test never depends on the desktop's.
+    void windowLoadsAndDrivesWorkspace() {
         QTemporaryDir dir;
+        const QString codex = fakeCodex(dir.path(), R"(
+import json, sys
+sys.stdin.read()
+print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": "Respuesta desde escritorio."}}))
+)");
+        EnvGuard env;
+        env.set("HOME", dir.path().toUtf8());
+        env.set("MAREA_DATA_DIR", (dir.path() + "/data").toUtf8());
+        env.set("MAREA_STATE_DIR", (dir.path() + "/state").toUtf8());
+        env.set("MAREA_ALLOW_FAKE_CODEX", "1");
+        env.set("MAREA_CODEX_BIN", codex.toUtf8());
+
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
         Backend backend;
+        WindowController windowController;
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -403,56 +494,39 @@ private slots:
         engine.rootContext()->setContextProperty("translator", &translator);
         engine.rootContext()->setContextProperty("theme", &theme);
         engine.rootContext()->setContextProperty("backend", &backend);
+        engine.rootContext()->setContextProperty("windowController", &windowController);
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
         QVERIFY(window);
+        windowController.attach(window);
+        QTRY_VERIFY(!backend.sessions().isEmpty());
+
+        QCOMPARE(window->property("surfaceMode").toInt(), 0);
+        auto *notch = item(window->contentItem(), "notchSurface");
+        QVERIFY(notch);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, QPoint(window->width() / 2, window->height() / 2));
+        QTRY_COMPARE(window->property("surfaceMode").toInt(), 1);
+        auto *collapseNotch = item(window->contentItem(), "notchCollapseButton");
+        QVERIFY(collapseNotch);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          collapseNotch->mapToScene(QPointF(collapseNotch->width() / 2,
+                                                            collapseNotch->height() / 2)).toPoint());
+        QTRY_COMPARE(window->property("surfaceMode").toInt(), 0);
+
+        window->setProperty("surfaceMode", 2);
+        window->resize(1280, 800);
         QVERIFY(QTest::qWaitForWindowExposed(window));
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
-
-        auto *approve = item(window->contentItem(), "approveButton");
-        QVERIFY(approve);
-        QVERIFY(approve->isVisible());
-        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, approve->mapToScene(QPointF(approve->width() / 2, approve->height() / 2)).toPoint());
-        QCOMPARE(backend.pendingCount(), 0);
-        QVERIFY(item(window->contentItem(), "dismissButton"));
 
         auto *agentsNav = item(window->contentItem(), "nav-agents");
         QVERIFY(agentsNav);
         QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
                           agentsNav->mapToScene(QPointF(agentsNav->width() / 2, agentsNav->height() / 2)).toPoint());
         QCOMPARE(backend.currentSection(), QString("agents"));
-        QTRY_COMPARE(item(window->contentItem(), "sectionHeading")->property("text").toString(), QString("Agentes"));
-        auto *overviewNav = item(window->contentItem(), "nav-overview");
-        QVERIFY(overviewNav);
-        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
-                          overviewNav->mapToScene(QPointF(overviewNav->width() / 2, overviewNav->height() / 2)).toPoint());
-        QCOMPARE(backend.currentSection(), QString("overview"));
+        QTRY_COMPARE(item(window->contentItem(), "sectionHeading")->property("text").toString(), QString("Agentes y modelos"));
 
-        auto *search = item(window->contentItem(), "topSearch");
-        QVERIFY(search);
-        search->forceActiveFocus();
-        for (const char key : QByteArray("Norte"))
-            QTest::keyClick(window, key);
-        QTest::keyClick(window, Qt::Key_Return);
-        QCOMPARE(backend.currentSection(), QString("search"));
-        QTRY_COMPARE(item(window->contentItem(), "sectionHeading")->property("text").toString(),
-                     QString("Resultados de búsqueda"));
-        QVERIFY(!item(window->contentItem(), "searchEmptyState")->isVisible());
-        auto *sectionSearch = item(window->contentItem(), "sectionSearch");
-        QVERIFY(sectionSearch);
-        sectionSearch->forceActiveFocus();
-        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
-        for (const char key : QByteArray("no-match"))
-            QTest::keyClick(window, key);
-        QVERIFY(item(window->contentItem(), "searchEmptyState")->isVisible());
-        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
-                          overviewNav->mapToScene(QPointF(overviewNav->width() / 2, overviewNav->height() / 2)).toPoint());
-        QVERIFY(!search->hasActiveFocus());
-
-        QTest::keyClick(window, Qt::Key_3, Qt::ControlModifier);
-        QCOMPARE(backend.currentSection(), QString("agents"));
         auto *createAgent = item(window->contentItem(), "createAgentButton");
         QVERIFY(createAgent);
         QTRY_VERIFY_WITH_TIMEOUT(createAgent->width() > 0 && createAgent->height() > 0, 3000);
@@ -468,26 +542,44 @@ private slots:
             QTest::keyClick(window, key);
         QTest::keyClick(window, Qt::Key_Return);
         QTRY_VERIFY(!createDialog->property("visible").toBool());
-        QVERIFY(backend.notice().contains("Atlas"));
-        QCOMPARE(backend.currentSection(), QString("agents"));
+        QTRY_COMPARE(backend.roles().size(), 5);
 
-        QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
-        QVERIFY(backend.working());
-        QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
-        QVERIFY(!backend.working());
+        auto *search = item(window->contentItem(), "topSearch");
+        QVERIFY(search);
+        auto *overviewNav = item(window->contentItem(), "nav-overview");
+        QVERIFY(overviewNav);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          overviewNav->mapToScene(QPointF(overviewNav->width() / 2, overviewNav->height() / 2)).toPoint());
+        QCOMPARE(backend.currentSection(), QString("overview"));
+        search->forceActiveFocus();
+        for (const char key : QByteArray("Atlas"))
+            QTest::keyClick(window, key);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(backend.currentSection(), QString("search"));
+        QVERIFY(!item(window->contentItem(), "searchEmptyState")->isVisible());
+        auto *sectionSearch = item(window->contentItem(), "sectionSearch");
+        QVERIFY(sectionSearch);
+        sectionSearch->forceActiveFocus();
+        QTest::keyClick(window, Qt::Key_A, Qt::ControlModifier);
+        for (const char key : QByteArray("no-match"))
+            QTest::keyClick(window, key);
+        QVERIFY(item(window->contentItem(), "searchEmptyState")->isVisible());
 
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          overviewNav->mapToScene(QPointF(overviewNav->width() / 2, overviewNav->height() / 2)).toPoint());
         auto *composer = item(window->contentItem(), "composer");
         QVERIFY(composer);
         composer->forceActiveFocus();
-        for (const char key : QByteArray("revisar el resumen"))
+        for (const char key : QByteArray("hola marea"))
             QTest::keyClick(window, key);
         QTest::keyClick(window, Qt::Key_Return);
-        QVERIFY(backend.notice().contains("revisar el resumen"));
+        QTRY_VERIFY(!backend.working());
+        QTRY_COMPARE(backend.conversation().size(), 2);
+        QCOMPARE(backend.conversation().at(1).toMap().value("text").toString(), QString("Respuesta desde escritorio."));
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');
         QTRY_VERIFY(help->property("opened").toBool());
-        // A Material popup animates out: `opened` drops at once, `visible` after.
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
 

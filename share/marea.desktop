@@ -2,10 +2,10 @@
 Type=Application
 Name=Marea
 Name[es]=Marea
-Comment=Local-first AI team dashboard prototype
-Comment[es]=Prototipo nativo local para coordinar agentes de IA
-Comment[da]=Indfødt prototype til et lokalt AI-team
-Exec=marea %f
+Comment=Local-first AI workspace
+Comment[es]=Espacio personal nativo para coordinar agentes e IA local
+Comment[da]=Indfødt arbejdsområde til et lokalt AI-team
+Exec=marea --workspace %f
 Icon=marea
 Terminal=false
 Categories=Utility;
