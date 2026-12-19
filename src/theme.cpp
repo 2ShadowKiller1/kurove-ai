@@ -176,6 +176,19 @@ QVariantMap Theme::colors() const {
     QVariantMap colors;
     for (auto it = fallbackColors().begin(); it != fallbackColors().end(); ++it)
         colors.insert(it.key(), it.value());
+    if (m_light) {
+        const QColor bg = m_colors.value("background", QColor("#f7f7f7"));
+        const QColor fg = m_colors.value("foreground", QColor("#171717"));
+        auto mix = [](const QColor &a, const QColor &b, double t) {
+            return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t,
+                                    a.greenF() + (b.greenF() - a.greenF()) * t,
+                                    a.blueF() + (b.blueF() - a.blueF()) * t, 1.0);
+        };
+        colors.insert("background", bg);
+        colors.insert("foreground", fg);
+        colors.insert("selection", mix(bg, fg, 0.16));
+        colors.insert("muted", mix(bg, fg, 0.48));
+    }
     for (auto it = m_colors.begin(); it != m_colors.end(); ++it)
         colors.insert(it.key(), it.value());
     return colors;

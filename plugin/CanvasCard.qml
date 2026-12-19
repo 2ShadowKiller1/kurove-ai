@@ -21,6 +21,36 @@ Rectangle {
     return (v && typeof v !== "string" && typeof v.length === "number") ? v : []
   }
 
+  function _srgb(c) {
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  }
+
+  function _lum(col) {
+    return 0.2126 * _srgb(col.r) + 0.7152 * _srgb(col.g) + 0.0722 * _srgb(col.b)
+  }
+
+  function _contrast(a, b) {
+    const la = _lum(a)
+    const lb = _lum(b)
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+  }
+
+  function _bestBw(bg) {
+    const dark = Qt.rgba(0.063, 0.071, 0.078, 1)
+    const light = Qt.rgba(0.969, 0.973, 0.980, 1)
+    return _contrast(bg, dark) >= _contrast(bg, light) ? dark : light
+  }
+
+  function _bestOn(bg, pref1, pref2) {
+    if (_contrast(pref1, bg) >= 4.5) return pref1
+    if (_contrast(pref2, bg) >= 4.5) return pref2
+    return _bestBw(bg)
+  }
+
+  readonly property color onSelectedInk: _bestOn(selectedFill, accentInk, ink)
+  readonly property color onTileAccent: _contrast(accentInk, tileColor) >= 4.5 ? accentInk : ink
+  readonly property color onAccentCheck: _bestBw(accentInk)
+
   readonly property string kind: String(canvasData?.kind ?? "checklist")
   readonly property var itemsList: asList(canvasData?.items)
   readonly property var metricsList: asList(canvasData?.metrics)
@@ -58,7 +88,7 @@ Rectangle {
           anchors.centerIn: parent
           textFormat: Text.PlainText
           text: card.kind === "checklist" ? "LISTA" : card.kind === "table" ? "TABLA" : "LIENZO"
-          color: card.accentInk
+          color: card.onSelectedInk
           font.pixelSize: 9
           font.bold: true
         }
@@ -81,23 +111,35 @@ Rectangle {
       }
       Controls.Button {
         id: saveNoteBtn
+        objectName: "canvasSaveNoteBtn"
+        activeFocusOnTab: true
         hoverEnabled: true
         padding: 4
         leftPadding: 8
         rightPadding: 8
+        Accessible.role: Accessible.Button
+        Accessible.name: "Guardar nota"
         onClicked: card.saveAsNote()
+        Keys.onReturnPressed: event => {
+          event.accepted = true
+          card.saveAsNote()
+        }
+        Keys.onSpacePressed: event => {
+          event.accepted = true
+          card.saveAsNote()
+        }
         contentItem: Text {
           textFormat: Text.PlainText
           text: "Guardar nota"
-          color: card.accentInk
+          color: (saveNoteBtn.hovered || saveNoteBtn.visualFocus || saveNoteBtn.activeFocus) ? card.onSelectedInk : card.onTileAccent
           font.pixelSize: 10
           font.bold: true
         }
         background: Rectangle {
           radius: card.radiusPx > 0 ? 6 : 0
-          color: saveNoteBtn.hovered ? card.selectedFill : card.tileColor
-          border.color: card.rim
-          border.width: 1
+          color: (saveNoteBtn.hovered || saveNoteBtn.visualFocus || saveNoteBtn.activeFocus) ? card.selectedFill : card.tileColor
+          border.color: (saveNoteBtn.visualFocus || saveNoteBtn.activeFocus) ? card.accentInk : card.rim
+          border.width: (saveNoteBtn.visualFocus || saveNoteBtn.activeFocus) ? 2 : 1
         }
       }
     }
@@ -134,7 +176,7 @@ Rectangle {
             Text {
               textFormat: Text.PlainText
               text: String(modelData.value || "")
-              color: card.accentInk
+              color: card.onTileAccent
               font.bold: true
               font.pixelSize: 12
             }
@@ -157,13 +199,33 @@ Rectangle {
       Repeater {
         model: card.itemsList
         Rectangle {
+          id: checkRow
+          objectName: "canvasChecklistItem_" + index
           required property var modelData
           required property int index
           readonly property bool checked: Boolean(modelData.done)
           width: parent.width
           implicitHeight: rowLay.implicitHeight + 8
           radius: card.radiusPx > 0 ? 7 : 0
-          color: checkMouse.containsMouse ? card.selectedFill : card.tileColor
+          activeFocusOnTab: card.kind === "checklist"
+          Accessible.role: card.kind === "checklist" ? Accessible.CheckBox : Accessible.ListItem
+          Accessible.name: String(modelData.text || ("Elemento " + (index + 1)))
+          Accessible.checked: card.kind === "checklist" ? checked : false
+          color: (checkMouse.containsMouse || checkRow.activeFocus) ? card.selectedFill : card.tileColor
+          border.width: checkRow.activeFocus ? 2 : 0
+          border.color: checkRow.activeFocus ? card.accentInk : "transparent"
+          Keys.onReturnPressed: event => {
+            if (card.kind === "checklist") {
+              event.accepted = true
+              card.toggleItem(index)
+            }
+          }
+          Keys.onSpacePressed: event => {
+            if (card.kind === "checklist") {
+              event.accepted = true
+              card.toggleItem(index)
+            }
+          }
           RowLayout {
             id: rowLay
             width: parent.width - 8
@@ -175,13 +237,13 @@ Rectangle {
               Layout.preferredHeight: 16
               radius: card.radiusPx > 0 ? 4 : 0
               color: checked ? card.accentInk : "transparent"
-              border.color: checked ? card.accentInk : card.muted
+              border.color: checked ? card.accentInk : ((checkMouse.containsMouse || checkRow.activeFocus) ? card.onSelectedInk : card.muted)
               border.width: 1
               Text {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
                 text: card.kind === "checklist" ? (checked ? "✓" : "") : "•"
-                color: card.kind === "checklist" ? card.fillColor : card.accentInk
+                color: card.kind === "checklist" ? card.onAccentCheck : ((checkMouse.containsMouse || checkRow.activeFocus) ? card.onSelectedInk : card.onTileAccent)
                 font.pixelSize: 10
                 font.bold: true
               }
@@ -193,7 +255,7 @@ Rectangle {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 text: String(modelData.text || "")
-                color: checked ? card.muted : card.ink
+                color: (checkMouse.containsMouse || checkRow.activeFocus) ? card.onSelectedInk : (checked ? card.muted : card.ink)
                 font.pixelSize: 11
                 font.strikeout: card.kind === "checklist" && checked
                 wrapMode: Text.Wrap
@@ -203,7 +265,7 @@ Rectangle {
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
                 text: String(modelData.note || "")
-                color: card.muted
+                color: (checkMouse.containsMouse || checkRow.activeFocus) ? card.onSelectedInk : card.muted
                 font.pixelSize: 9
                 wrapMode: Text.Wrap
               }
@@ -243,7 +305,7 @@ Rectangle {
               Layout.fillWidth: true
               textFormat: Text.PlainText
               text: modelData
-              color: card.accentInk
+              color: card.onSelectedInk
               font.bold: true
               font.pixelSize: 10
               elide: Text.ElideRight

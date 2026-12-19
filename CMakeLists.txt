@@ -39,7 +39,7 @@ set_tests_properties(marea_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscree
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.
 install(TARGETS marea RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES plugin/marea_core.py DESTINATION ${CMAKE_INSTALL_DATADIR}/marea)
+install(FILES plugin/marea_core.py plugin/marea_connectors.py DESTINATION ${CMAKE_INSTALL_DATADIR}/marea)
 install(FILES share/marea.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/marea.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/marea)

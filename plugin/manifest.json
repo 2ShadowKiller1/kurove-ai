@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "id": "nightmare.marea",
-  "name": "Marea",
-  "version": "0.3.0",
+  "name": "Kurove",
+  "version": "0.4.0",
   "author": "nightmare",
-  "description": "Notch superior con espacio personal AI (Codex), contexto local explícito, aprobaciones, multimedia y utilidades.",
+  "description": "Kurove Notch × Sistema Operativo Personal: píldora líquida, carpetas Kiln con Quick Look, Pomodoro, hábitos y espacio AI (Codex).",
   "kinds": ["bar-widget"],
   "entryPoints": {
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Marea",
-    "description": "Espacio AI en el notch, decisiones, contexto local, multimedia y agenda.",
+    "displayName": "Kurove",
+    "description": "Notch Kurove, carpetas Kiln, Pomodoro, decisiones, multimedia y panel personal.",
     "category": "Tools",
     "allowMultiple": false,
     "defaultSection": "centerBegin"

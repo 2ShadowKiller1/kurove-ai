@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Marea
-Name[es]=Marea
-Comment=Local-first AI workspace
-Comment[es]=Espacio personal nativo para coordinar agentes e IA local
-Comment[da]=Indfødt arbejdsområde til et lokalt AI-team
+Name=Kurove
+Name[es]=Kurove
+Comment=Kurove — Local-first Personal OS workspace
+Comment[es]=Kurove — Sistema operativo personal nativo para agentes, agenda y archivos
+Comment[da]=Kurove — Indfødt personligt arbejdsområde til agenter og lokal data
 Exec=marea --workspace %f
 Icon=marea
 Terminal=false

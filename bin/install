@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PREFIX="${MAREA_PREFIX:-$HOME/.local}"
+PLUGIN_DEST="${MAREA_PLUGIN_DIR:-$HOME/.config/omarchy/plugins/nightmare.marea}"
+
+cmake -S "$ROOT" -B "$ROOT/build" -DCMAKE_INSTALL_PREFIX="$PREFIX"
+cmake --build "$ROOT/build" -j"$(nproc)"
+cmake --install "$ROOT/build"
+
+mkdir -p "$PLUGIN_DEST"
+rsync -a --delete "$ROOT/plugin/" "$PLUGIN_DEST/"
+
+echo "Marea instalada en $PREFIX y plugin actualizado en $PLUGIN_DEST"

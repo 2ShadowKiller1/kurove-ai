@@ -36,9 +36,24 @@ int main(int argc, char *argv[]) {
     Theme theme;
     Backend backend;
     WindowController windowController;
-    const bool startWorkspace = app.arguments().contains(QStringLiteral("--workspace"));
-    if (startWorkspace)
-        backend.setInitialSurfaceMode(2);
+    const bool notchRequested = app.arguments().contains(QStringLiteral("--notch"));
+    const bool startWorkspace = !notchRequested;
+    backend.setInitialSurfaceMode(startWorkspace ? 2 : 0);
+    const QStringList args = app.arguments();
+    const int secIdx = args.indexOf(QStringLiteral("--section"));
+    if (secIdx != -1 && secIdx + 1 < args.size()) {
+        const QString sec = args.at(secIdx + 1).trimmed();
+        if (sec == QStringLiteral("graph") || sec == QStringLiteral("brain-graph")) {
+            backend.setInitialBrainTab(QStringLiteral("graph"));
+            backend.selectSection(QStringLiteral("brain"));
+        } else if (sec == QStringLiteral("overview") || sec == QStringLiteral("calendar")
+            || sec == QStringLiteral("life") || sec == QStringLiteral("tray")
+            || sec == QStringLiteral("inbox") || sec == QStringLiteral("agents")
+            || sec == QStringLiteral("brain") || sec == QStringLiteral("routines")
+            || sec == QStringLiteral("connectors") || sec == QStringLiteral("search")) {
+            backend.selectSection(sec);
+        }
+    }
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
