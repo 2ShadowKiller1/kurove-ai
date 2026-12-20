@@ -3,7 +3,7 @@
   "id": "th3rig.kurove-ai",
   "name": "Kurove AI",
   "version": "0.5.0",
-  "author": "th3rig",
+  "author": "2ShadowKiller1",
   "description": "Kurove AI × Sistema Operativo Personal: notch líquido, carpetas Kiln, agenda, finanzas y orquestador multi-agente.",
   "kinds": ["bar-widget"],
   "entryPoints": {
