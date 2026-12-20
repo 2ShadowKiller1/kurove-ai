@@ -563,7 +563,7 @@ Flickable {
         }
         }
 
-        // Conversaciones AI unificadas (Marea + Codex por referencia)
+        // Conversaciones AI unificadas (Kurove AI + Codex por referencia)
         ColumnLayout {
             visible: page.brainTab === "conversations"
             Layout.fillWidth: true
@@ -596,7 +596,7 @@ Flickable {
                             textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
-                            text: qsTr("Indexación por referencia (cero duplicados). Conversaciones Marea guardadas en: %1").arg(backend.conversationsDir || "~/.local/share/marea/conversations")
+                            text: qsTr("Indexación por referencia (cero duplicados). Conversaciones Kurove AI guardadas en: %1").arg(backend.conversationsDir || "~/.local/share/marea/conversations")
                             color: page.win.softText
                             font.pixelSize: 10
                         }
@@ -632,7 +632,7 @@ Flickable {
                             spacing: 8
                             Label {
                                 textFormat: Text.PlainText
-                                text: modelData.origin === "codex" ? "Codex" : "Marea"
+                                text: modelData.origin === "codex" ? "Codex" : "Kurove AI"
                                 color: attached ? page.win.accentInk : page.win.softText
                                 font.bold: true
                                 font.pixelSize: 10

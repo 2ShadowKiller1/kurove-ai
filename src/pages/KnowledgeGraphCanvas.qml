@@ -395,7 +395,7 @@ Rectangle {
                         maximumLineCount: 5
                         elide: Text.ElideRight
                         text: graphRoot.selectedNode
-                            ? String(graphRoot.selectedNode.detail || qsTr("Elemento conectado en el grafo local de Marea."))
+                            ? String(graphRoot.selectedNode.detail || qsTr("Elemento conectado en el grafo local de Kurove AI."))
                             : qsTr("Crea sesiones, adjunta fuentes o activa conectores para construir tu red neuronal local.")
                         color: graphRoot.win.softText
                         font.pixelSize: 11

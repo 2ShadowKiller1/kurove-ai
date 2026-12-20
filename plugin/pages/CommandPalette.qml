@@ -47,7 +47,7 @@ Rectangle {
     const savedNotes = app.savedNotes || []
     for (let i = 0; i < savedNotes.length; i++) {
       const n = savedNotes[i]
-      pushItem("Nota", n.name, n.preview || "Nota local en Marea", { type: "note", name: n.name })
+      pushItem("Nota", n.name, n.preview || "Nota local en Kurove AI", { type: "note", name: n.name })
     }
     const routines = app.routines || []
     for (let i = 0; i < routines.length; i++) {

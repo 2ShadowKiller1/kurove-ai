@@ -44,7 +44,7 @@ Flickable {
       wrapMode: Text.Wrap
       color: page.app.muted
       font.pixelSize: Style.space(11)
-      text: "Marea no lee tu correo. Redactar abre tu aplicación predeterminada sin acceso al buzón."
+      text: "Kurove AI no lee tu correo. Redactar abre tu aplicación predeterminada sin acceso al buzón."
     }
     MareaKit.KitButton { app: page.app; text: "Redactar correo"; glyph: "󰇮"; onClicked: page.app.launch("xdg-email mailto:") }
 

@@ -87,7 +87,7 @@ Flickable {
             MareaKit.Label {
               app: page.app
               Layout.fillWidth: true
-              text: String(modelData.roleName || "Marea") + " · " + String(modelData.title || "")
+              text: String(modelData.roleName || "Kurove AI") + " · " + String(modelData.title || "")
               font.bold: true
               font.pixelSize: Style.space(12)
             }

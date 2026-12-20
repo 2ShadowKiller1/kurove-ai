@@ -67,7 +67,7 @@ Flickable {
                             textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
-                            text: String(modelData.roleName || "Marea") + " · " + String(modelData.title || "")
+                            text: String(modelData.roleName || "Kurove AI") + " · " + String(modelData.title || "")
                             color: theme.foreground
                             font.bold: true
                         }

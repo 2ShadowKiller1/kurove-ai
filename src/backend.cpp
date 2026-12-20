@@ -225,6 +225,9 @@ QString Backend::coreScriptPath() const {
     if (QFileInfo::exists(sourceCopy))
         return sourceCopy;
 #endif
+    const QString kurovePluginCopy = QDir::homePath() + QStringLiteral("/.config/omarchy/plugins/th3rig.kurove-ai/marea_core.py");
+    if (QFileInfo::exists(kurovePluginCopy))
+        return kurovePluginCopy;
     const QString pluginCopy = QDir::homePath() + QStringLiteral("/.config/omarchy/plugins/nightmare.marea/marea_core.py");
     if (QFileInfo::exists(pluginCopy))
         return pluginCopy;

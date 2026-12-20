@@ -87,7 +87,7 @@ Item {
                     textFormat: Text.PlainText
                     text: backend.pendingCount > 0 ? qsTr("%1 pendiente").arg(backend.pendingCount)
                          : backend.working ? qsTr("Consultando Codex…")
-                         : String(backend.activeRole.name || "Marea")
+                         : String(backend.activeRole.name || "Kurove AI")
                     color: backend.pendingCount > 0 ? notchSurface.win.warm : notchSurface.win.softText
                     font.pixelSize: 10
                     visible: notchSurface.win.surfaceMode === 1

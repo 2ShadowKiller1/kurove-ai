@@ -154,7 +154,7 @@ Flickable {
           spacing: Style.space(4)
           MareaKit.KitButton { app: page.app; text: "Subir"; quiet: true; onClicked: page.app.openBrowserAt(page.app.dirListing.parent) }
           MareaKit.KitButton { app: page.app; text: "Inicio"; quiet: true; onClicked: page.app.openBrowserAt(page.app.dirListing.home) }
-          MareaKit.KitButton { app: page.app; text: "Notas Marea"; quiet: true; onClicked: page.app.openBrowserAt(page.app.dirListing.notesDir) }
+          MareaKit.KitButton { app: page.app; text: "Notas Kurove"; quiet: true; onClicked: page.app.openBrowserAt(page.app.dirListing.notesDir) }
           MareaKit.Label {
             app: page.app
             width: Math.min(implicitWidth, browserCol.width)
@@ -264,7 +264,7 @@ Flickable {
     }
     }
 
-    // Conversaciones unificadas (Marea + sesiones de agentes por referencia)
+    // Conversaciones unificadas (Kurove AI + sesiones de agentes por referencia)
     ColumnLayout {
       visible: page.tab === "conversations"
       Layout.fillWidth: true
@@ -295,7 +295,7 @@ Flickable {
             MareaKit.Label {
               app: page.app
               Layout.fillWidth: true
-              text: "Solo lectura por referencia, cero duplicación. Guardado Marea: " + (page.app.conversationsDir || "~/.local/share/marea/conversations")
+              text: "Solo lectura por referencia, cero duplicación. Guardado Kurove AI: " + (page.app.conversationsDir || "~/.local/share/marea/conversations")
               color: page.app.muted
               font.pixelSize: Style.space(10)
               elide: Text.ElideMiddle
@@ -360,7 +360,7 @@ Flickable {
                       id: badgeTxt
                       anchors.centerIn: parent
                       app: page.app
-                      text: modelData.origin === "codex" ? "Codex" : "Marea"
+                      text: modelData.origin === "codex" ? "Codex" : "Kurove AI"
                       color: accumulated ? page.app.accentInk : page.app.muted
                       font.bold: true
                       font.pixelSize: Style.space(9)
@@ -426,7 +426,7 @@ Flickable {
 
     MareaKit.SectionTitle {
       app: page.app
-      text: "Notas guardadas en Marea (" + page.app.savedNotes.length + ")"
+      text: "Notas guardadas en Kurove AI (" + page.app.savedNotes.length + ")"
       font.pixelSize: Style.space(15)
     }
     MareaKit.Label {

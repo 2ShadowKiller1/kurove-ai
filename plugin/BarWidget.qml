@@ -8,7 +8,7 @@ import "." as Marea
 
 BarWidget {
   id: root
-  moduleName: "nightmare.marea"
+  moduleName: "th3rig.kurove-ai"
   fixedEdge: "center"
 
   readonly property string shape: setting("shape", "round")
@@ -203,10 +203,10 @@ BarWidget {
       id: pillText
       anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
-      text: root.aiBusy ? "Kurove…"
+      text: root.aiBusy ? "Kurove AI…"
         : root.mediaPlaying ? String(root.activePlayer?.trackTitle || "Reproduciendo")
         : root.focusBusy ? ("Enfoque · " + root.focusClockText)
-        : "Kurove"
+        : "Kurove AI"
       width: Math.min(implicitWidth, Style.space(116))
       elide: Text.ElideRight
       color: root.bar?.barForeground ?? Commons.Color.foreground

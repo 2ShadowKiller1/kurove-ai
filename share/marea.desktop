@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Kurove
-Name[es]=Kurove
-Comment=Kurove — Local-first Personal OS workspace
-Comment[es]=Kurove — Sistema operativo personal nativo para agentes, agenda y archivos
-Comment[da]=Kurove — Indfødt personligt arbejdsområde til agenter og lokal data
+Name=Kurove AI
+Name[es]=Kurove AI
+Comment=Kurove AI — Local-first Personal OS & Multi-Agent Workspace
+Comment[es]=Kurove AI — Sistema operativo personal con orquesta de subagentes, agenda y archivos
+Comment[da]=Kurove AI — Indfødt personligt arbejdsområde til agenter og lokal data
 Exec=marea --workspace %f
 Icon=marea
 Terminal=false

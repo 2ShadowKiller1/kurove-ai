@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Marea ecosystem connectors, external conversation reference scanner, and knowledge graph builder."""
+"""Kurove AI ecosystem connectors, external conversation reference scanner, and knowledge graph builder."""
 
 from __future__ import annotations
 
@@ -639,7 +639,7 @@ def build_knowledge_graph(
             f"note:{n['name']}",
             "note",
             str(n["name"]),
-            "Nota guardada en Marea",
+            "Nota guardada en Kurove AI",
             str(n.get("preview") or n.get("excerpt") or ""),
             attach_kind="note",
             attach_id=str(n.get("path") or ""),
@@ -655,7 +655,7 @@ def build_knowledge_graph(
             snid,
             "session",
             str(sess.get("name") or "Sesión"),
-            f"{len(msgs)} mensajes · {role.get('name', 'Marea') if role else 'Marea'}",
+            f"{len(msgs)} mensajes · {role.get('name', 'Kurove AI') if role else 'Kurove AI'}",
             last_txt,
             attach_kind="conversation",
             attach_id=sid,

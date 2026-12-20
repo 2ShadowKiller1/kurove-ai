@@ -73,7 +73,7 @@ Rectangle {
                 spacing: 0
                 Label {
                     textFormat: Text.PlainText
-                    text: "Kurove"
+                    text: "Kurove AI"
                     font.pixelSize: 16
                     font.weight: Font.Bold
                     color: theme.foreground

@@ -1,5 +1,5 @@
 {
-  "title": "Marea",
+  "title": "Kurove AI",
   "subtitle": "Notch superior con espacio personal AI (Codex), contexto local explícito, aprobaciones, multimedia y utilidades.",
   "home": "Inicio",
   "assistant": "Kurove AI",
@@ -22,7 +22,7 @@
   "approve": "Aprobar y ejecutar",
   "reject": "Rechazar",
   "contextTitle": "Contexto local seleccionado",
-  "contextPolicy": "Marea no lee archivos, correo, calendario ni pantalla por su cuenta. Solo se envía a Codex un extracto de las fuentes activadas para esta sesión.",
+  "contextPolicy": "Kurove AI no lee archivos, correo, calendario ni pantalla por su cuenta. Solo se envía al motor activo un extracto de las fuentes activadas para esta sesión.",
   "agendaTitle": "Agenda y rutinas visibles",
   "routinesPolicy": "Las rutinas están en pausa por defecto y solo usan temporizadores de systemd --user visibles si tú los activas.",
   "captureTitle": "Captura rápida",
@@ -30,7 +30,7 @@
   "record": "Grabar pantalla",
   "recordWebcam": "Grabar con cámara",
   "mailTitle": "Correo",
-  "mailPolicy": "Marea no lee tu correo. Redactar abre tu aplicación predeterminada sin acceso al buzón.",
+  "mailPolicy": "Kurove AI no lee tu correo. Redactar abre tu aplicación predeterminada sin acceso al buzón.",
   "composeMail": "Redactar correo",
   "settingsTitle": "Aspecto del notch",
   "shape": "Esquinas",
@@ -40,5 +40,5 @@
   "round": "Redondeadas",
   "privacyTitle": "Privacidad y datos locales",
   "privacyPolicy": "Las sesiones, roles, bandeja, notas, rutinas y auditoría se guardan localmente en ~/.local/share/marea/. Las consultas AI se ejecutan en modo efímero y solo lectura aislada.",
-  "openDashboard": "Abrir ventana completa de Marea"
+  "openDashboard": "Abrir ventana completa de Kurove AI"
 }

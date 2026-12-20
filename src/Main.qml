@@ -13,7 +13,7 @@ ApplicationWindow {
     minimumWidth: surfaceMode === 2 ? 360 : 500
     minimumHeight: surfaceMode === 2 ? 480 : (surfaceMode === 1 ? 390 : 70)
     visible: true
-    title: surfaceMode === 2 ? "Kurove" : qsTr("Kurove Notch")
+    title: surfaceMode === 2 ? "Kurove AI" : qsTr("Kurove AI Notch")
     flags: surfaceMode === 2 ? Qt.Window
                              : Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     color: surfaceMode === 2 ? theme.background : "transparent"

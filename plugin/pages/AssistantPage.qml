@@ -466,7 +466,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: page.app.roomMode
                   ? ("Sala · " + page.app.selectedRoomRoleObjects().map(r => r.glyph + " " + r.name).join(" → "))
-                  : ((page.app.activeRole?.name ?? "Marea") + " · " + (page.app.activeRole?.title ?? "Coordinadora personal"))
+                  : ((page.app.activeRole?.name ?? "Kurove AI") + " · " + (page.app.activeRole?.title ?? "Orquestadora principal"))
                 font.weight: Font.DemiBold
                 font.pixelSize: Style.space(15)
                 elide: Text.ElideRight
@@ -489,7 +489,7 @@ ColumnLayout {
             Repeater {
               model: [
                 { icon: "󰄬", label: "Planificar 4 prioridades de hoy", prompt: "Crea una lista interactiva (<marea_canvas>) con 4 prioridades de hoy" },
-                { icon: "󰢌", label: "Recordatorio en 20 min", prompt: "Propón un recordatorio en 20 min para revisar Marea" },
+                { icon: "󰢌", label: "Recordatorio en 20 min", prompt: "Propón un recordatorio en 20 min para revisar Kurove AI" },
                 { icon: "󰈙", label: "Resumir fuentes adjuntas", prompt: "Resume el contexto adjunto citando fuentes [Fuente: ...]" }
               ]
               MareaKit.KitButton {
@@ -596,7 +596,7 @@ ColumnLayout {
               }
               MareaKit.Label {
                 app: page.app
-                text: msgWrap.modelData.roleName || "Marea"
+                text: msgWrap.modelData.roleName || "Kurove AI"
                 font.weight: Font.DemiBold
                 font.pixelSize: Style.space(12)
                 color: page.app.ink
@@ -999,7 +999,7 @@ ColumnLayout {
             spacing: Style.space(5)
             MareaKit.Label {
               app: page.app
-              text: page.app.streamingRoleName || page.app.activeRole?.name || "Marea"
+              text: page.app.streamingRoleName || page.app.activeRole?.name || "Kurove AI"
               font.weight: Font.DemiBold
               font.pixelSize: Style.space(11)
             }
@@ -1118,7 +1118,7 @@ ColumnLayout {
           wrapMode: TextEdit.Wrap
           placeholderText: page.app.roomMode
             ? "Objetivo para la Sala (Enter envía)…"
-            : "Escribe a " + (page.app.activeRole?.name ?? "Marea") + "…"
+            : "Escribe a " + (page.app.activeRole?.name ?? "Kurove AI") + "…"
           color: page.app.ink
           placeholderTextColor: page.app.muted
           padding: Style.space(5)

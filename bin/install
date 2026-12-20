@@ -3,7 +3,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PREFIX="${MAREA_PREFIX:-$HOME/.local}"
-PLUGIN_DEST="${MAREA_PLUGIN_DIR:-$HOME/.config/omarchy/plugins/nightmare.marea}"
+PLUGIN_DEST="${MAREA_PLUGIN_DIR:-$HOME/.config/omarchy/plugins/th3rig.kurove-ai}"
+OLD_PLUGIN_DEST="$HOME/.config/omarchy/plugins/nightmare.marea"
 
 cmake -S "$ROOT" -B "$ROOT/build" -DCMAKE_INSTALL_PREFIX="$PREFIX"
 cmake --build "$ROOT/build" -j"$(nproc)"
@@ -12,4 +13,19 @@ cmake --install "$ROOT/build"
 mkdir -p "$PLUGIN_DEST"
 rsync -a --delete "$ROOT/plugin/" "$PLUGIN_DEST/"
 
-echo "Marea instalada en $PREFIX y plugin actualizado en $PLUGIN_DEST"
+if [ -z "${MAREA_PLUGIN_DIR:-}" ] && [ -d "$OLD_PLUGIN_DEST" ] && [ "$OLD_PLUGIN_DEST" != "$PLUGIN_DEST" ]; then
+  rm -rf "$OLD_PLUGIN_DEST"
+fi
+
+SHELL_JSON="$HOME/.config/omarchy/shell.json"
+if [ -z "${MAREA_PLUGIN_DIR:-}" ] && [ -f "$SHELL_JSON" ] && grep -q '"nightmare.marea"' "$SHELL_JSON"; then
+  python3 -c '
+import json, pathlib
+p = pathlib.Path("'"$SHELL_JSON"'")
+txt = p.read_text(encoding="utf-8")
+if "\"nightmare.marea\"" in txt:
+    p.write_text(txt.replace("\"nightmare.marea\"", "\"th3rig.kurove-ai\""), encoding="utf-8")
+'
+fi
+
+echo "Kurove AI instalada en $PREFIX y plugin actualizado en $PLUGIN_DEST"

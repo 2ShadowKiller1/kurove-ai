@@ -163,7 +163,7 @@ Item {
 
   function sendNotification(title, body) {
     if (notifyProc.running) return
-    notifyProc.command = ["omarchy-notification-send", "-g", "󰔟", String(title || "Marea"), String(body || "")]
+    notifyProc.command = ["omarchy-notification-send", "-g", "󰔟", String(title || "Kurove AI"), String(body || "")]
     notifyProc.running = true
   }
 
@@ -184,7 +184,7 @@ Item {
         try {
           bridge.app.snapshot = JSON.parse(snapshotOut.text)
         } catch (e) {
-          bridge.app.coreFeedback = "No se pudo leer el estado local de Marea."
+          bridge.app.coreFeedback = "No se pudo leer el estado local de Kurove AI."
         }
       } else {
         const err = snapshotErr.text.trim()

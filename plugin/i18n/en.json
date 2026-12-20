@@ -1,5 +1,5 @@
 {
-  "title": "Marea",
+  "title": "Kurove AI",
   "subtitle": "Top-edge personal AI notch workspace with explicit local context, approvals, media, and utilities.",
   "home": "Home",
   "assistant": "Kurove AI",
@@ -22,7 +22,7 @@
   "approve": "Approve & run",
   "reject": "Reject",
   "contextTitle": "Selected local context",
-  "contextPolicy": "Marea does not read files, mail, calendar, or screen on its own. Only an excerpt of sources enabled for this session is sent to Codex.",
+  "contextPolicy": "Kurove AI does not read files, mail, calendar, or screen on its own. Only an excerpt of sources enabled for this session is sent to the active engine.",
   "agendaTitle": "Agenda & visible routines",
   "routinesPolicy": "Routines are paused by default and only use visible systemd --user timers if you enable them.",
   "captureTitle": "Quick capture",
@@ -30,7 +30,7 @@
   "record": "Record screen",
   "recordWebcam": "Record with webcam",
   "mailTitle": "Mail",
-  "mailPolicy": "Marea does not read your mail. Compose opens your default mail app without mailbox access.",
+  "mailPolicy": "Kurove AI does not read your mail. Compose opens your default mail app without mailbox access.",
   "composeMail": "Compose email",
   "settingsTitle": "Notch appearance",
   "shape": "Corners",
@@ -40,5 +40,5 @@
   "round": "Rounded",
   "privacyTitle": "Privacy & local data",
   "privacyPolicy": "Sessions, roles, tray items, notes, routines, and audit logs are stored locally in ~/.local/share/marea/. AI queries run ephemerally in isolated read-only mode.",
-  "openDashboard": "Open full Marea window"
+  "openDashboard": "Open full Kurove AI window"
 }

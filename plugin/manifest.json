@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "id": "nightmare.marea",
-  "name": "Kurove",
-  "version": "0.4.0",
-  "author": "nightmare",
-  "description": "Kurove Notch × Sistema Operativo Personal: píldora líquida, carpetas Kiln con Quick Look, Pomodoro, hábitos y espacio AI (Codex).",
+  "id": "th3rig.kurove-ai",
+  "name": "Kurove AI",
+  "version": "0.5.0",
+  "author": "th3rig",
+  "description": "Kurove AI × Sistema Operativo Personal: notch líquido, carpetas Kiln, agenda, finanzas y orquestador multi-agente.",
   "kinds": ["bar-widget"],
   "entryPoints": {
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Kurove",
-    "description": "Notch Kurove, carpetas Kiln, Pomodoro, decisiones, multimedia y panel personal.",
+    "displayName": "Kurove AI",
+    "description": "Notch Kurove AI, carpetas Kiln, Pomodoro, decisiones, multimedia y panel personal.",
     "category": "Tools",
     "allowMultiple": false,
     "defaultSection": "centerBegin"

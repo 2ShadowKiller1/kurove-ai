@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Marea local workspace core: hardened Codex runtime, state store, context, rooms, canvas, routines, and approvals."""
+"""Kurove AI local workspace core: multi-runtime orchestration, state store, context, rooms, canvas, routines, and approvals."""
 
 from __future__ import annotations
 
@@ -650,7 +650,7 @@ def normalize_state(raw: Any) -> tuple[dict[str, Any], str]:
                         room_contribs.append(
                             {
                                 "roleId": str(rc.get("roleId") or ""),
-                                "roleName": str(rc.get("roleName") or "Marea")[:48],
+                                "roleName": str(rc.get("roleName") or "Kurove AI")[:48],
                                 "glyph": str(rc.get("glyph") or "≈")[:4],
                                 "model": str(rc.get("model") or "")[:80],
                                 "text": rtext,
@@ -740,7 +740,7 @@ def normalize_state(raw: Any) -> tuple[dict[str, Any], str]:
                 {
                     "id": aid[:48],
                     "sessionId": str(app.get("sessionId") or ""),
-                    "roleName": str(app.get("roleName") or "Marea")[:48],
+                    "roleName": str(app.get("roleName") or "Kurove AI")[:48],
                     "title": str(app.get("title") or "Acción propuesta")[:120],
                     "reason": str(app.get("reason") or "")[:300],
                     "preview": str(app.get("preview") or "")[:300],
@@ -961,12 +961,12 @@ def _sync_conversations_folder(state: dict[str, Any]) -> None:
         lines = [
             f"# {sess.get('name') or 'Sesión'}",
             f"- ID: `{sess.get('id')}`",
-            f"- Rol: {role.get('name') or 'Marea'}",
+            f"- Rol: {role.get('name') or 'Kurove AI'}",
             f"- Actualizado: {sess.get('updatedAt') or ''}",
             "",
         ]
         for msg in msgs[-40:]:
-            speaker = "Tú" if msg.get("role") == "user" else (msg.get("roleName") or "Marea")
+            speaker = "Tú" if msg.get("role") == "user" else (msg.get("roleName") or "Kurove AI")
             lines.append(f"## {speaker}")
             lines.append(str(msg.get("text") or "").strip())
             lines.append("")
@@ -1130,7 +1130,7 @@ def _open_search_conn(require_existing: bool = False) -> sqlite3.Connection:
 
 def _fts_row_session(sess: dict[str, Any], roles_by_id: dict[str, dict[str, Any]]) -> tuple[str, str, str, str, str, str, str]:
     role = roles_by_id.get(str(sess.get("roleId") or ""), {})
-    role_name = str(role.get("name") or "Marea")
+    role_name = str(role.get("name") or "Kurove AI")
     return (
         "session",
         str(sess.get("id") or ""),
@@ -1144,7 +1144,7 @@ def _fts_row_session(sess: dict[str, Any], roles_by_id: dict[str, dict[str, Any]
 
 def _fts_row_message(sess: dict[str, Any], msg: dict[str, Any]) -> tuple[str, str, str, str, str, str, str]:
     cited = [str(c.get("name") or "").strip() for c in (msg.get("citedSources") or []) if isinstance(c, dict) and c.get("name")]
-    speaker = "Usuario" if msg.get("role") == "user" else (str(msg.get("roleName") or "") or "Marea")
+    speaker = "Usuario" if msg.get("role") == "user" else (str(msg.get("roleName") or "") or "Kurove AI")
     parts = [str(msg.get("text") or "")]
     for rc in msg.get("roomContributions") or []:
         if isinstance(rc, dict) and rc.get("text"):
@@ -1747,13 +1747,13 @@ def list_unified_conversations(state: dict[str, Any], connectors: dict[str, Any]
                 "kind": "marea",
                 "origin": "marea",
                 "title": sess["name"],
-                "roleName": role.get("name") or "Marea",
+                "roleName": role.get("name") or "Kurove AI",
                 "messageCount": len(msgs),
                 "turnCount": len(msgs),
                 "updatedAt": sess.get("updatedAt") or "",
                 "path": str(conversations_dir_path() / f"{sess['id']}.md"),
                 "excerpt": preview,
-                "sourceLabel": f"Marea · {sess['name']}",
+                "sourceLabel": f"Kurove AI · {sess['name']}",
             }
         )
     if cfg.get("context", {}).get("indexCodexSessions"):
@@ -1812,7 +1812,7 @@ def is_blocked_source_path(resolved: Path) -> str:
     for rel in BLOCKED_HOME_SUBPATHS:
         blocked = (home / rel).resolve()
         if resolved == blocked or str(resolved).startswith(str(blocked) + "/"):
-            return f"Por seguridad, Marea no permite adjuntar {rel}."
+            return f"Por seguridad, Kurove AI no permite adjuntar {rel}."
     return ""
 
 
@@ -1991,7 +1991,7 @@ def validate_proposed_action(raw: Any) -> dict[str, Any] | None:
             return None
         return {
             "title": title or f"Guardar nota {safe_name}",
-            "reason": reason or "Guardar un borrador en tus notas locales de Marea.",
+            "reason": reason or "Guardar un borrador en tus notas locales de Kurove AI.",
             "preview": f"Crear o actualizar ~/.local/share/marea/notes/{safe_name} ({len(content)} caracteres)",
             "reversible": True,
             "action": {
@@ -2028,7 +2028,7 @@ def validate_proposed_action(raw: Any) -> dict[str, Any] | None:
             return None
         return {
             "title": title or f"Guardar en memoria: {display_key}",
-            "reason": reason or "Conservar un dato curado en tus notas de memoria de Marea.",
+            "reason": reason or "Conservar un dato curado en tus notas de memoria de Kurove AI.",
             "preview": f"~/.local/share/marea/notes/{safe_note_file} · {display_key} → {fact[:140]}",
             "reversible": True,
             "action": {
@@ -2429,14 +2429,14 @@ def _sync_routine_systemd(routine: dict[str, Any], enable: bool) -> tuple[bool, 
     unit_dir.mkdir(parents=True, exist_ok=True)
     service_text = (
         "[Unit]\n"
-        f"Description=Marea rutina: {routine['name']}\n\n"
+        f"Description=Kurove AI rutina: {routine['name']}\n\n"
         "[Service]\n"
         "Type=oneshot\n"
         f'ExecStart="{sys.executable}" "{core_path}" run-routine --routine-id "{routine["id"]}"\n'
     )
     timer_text = (
         "[Unit]\n"
-        f"Description=Temporizador Marea: {routine['name']}\n\n"
+        f"Description=Temporizador Kurove AI: {routine['name']}\n\n"
         "[Timer]\n"
         f"{on_spec}\n"
         "Persistent=true\n\n"
@@ -2593,7 +2593,7 @@ def prepare_context_block(
             s_obj = sessions_by_id[rid]
             lines = []
             for m in (s_obj.get("messages") or [])[-12:]:
-                sp = "Tú" if m.get("role") == "user" else (m.get("roleName") or "Marea")
+                sp = "Tú" if m.get("role") == "user" else (m.get("roleName") or "Kurove AI")
                 lines.append(f"{sp}: {str(m.get('text') or '')[:800]}")
             conv_text = "\n".join(lines)
         elif rkind == "codex" and ref.get("path"):
@@ -3497,7 +3497,7 @@ def cmd_mutate(payload: dict[str, Any]) -> int:
             if state["activeSessionId"] == sid:
                 state["activeSessionId"] = remaining[0]["id"]
             state["approvals"] = [a for a in state["approvals"] if a.get("sessionId") != sid]
-            message = "Sesión eliminada de Marea."
+            message = "Sesión eliminada de Kurove AI."
             roles_by_id = {str(r.get("id") or ""): r for r in state["roles"]}
 
             def _del_sess(conn: sqlite3.Connection, target_sid=sid, rem=remaining[0], rb=roles_by_id) -> None:
@@ -3567,7 +3567,7 @@ def cmd_mutate(payload: dict[str, Any]) -> int:
         elif op == "delete_role":
             rid = str(payload.get("roleId") or "")
             if rid == DEFAULT_ROLE_ID:
-                ok, message = False, "El rol principal de Marea no se puede eliminar."
+                ok, message = False, "El rol principal de Kurove AI no se puede eliminar."
             else:
                 before = len(state["roles"])
                 state["roles"] = [r for r in state["roles"] if r["id"] != rid]
@@ -3627,7 +3627,7 @@ def cmd_mutate(payload: dict[str, Any]) -> int:
                 sess["attachedSourceIds"] = [x for x in sess["attachedSourceIds"] if x != source_id]
             for rtn in state["routines"]:
                 rtn["sourceIds"] = [x for x in rtn.get("sourceIds", []) if x != source_id]
-            message = "Fuente retirada de Marea."
+            message = "Fuente retirada de Kurove AI."
             search_ops.append(
                 lambda conn, sid_rm=source_id: conn.execute(
                     "DELETE FROM items_fts WHERE kind = 'source' AND item_id = ?", (sid_rm,)
@@ -4655,7 +4655,7 @@ def cmd_mutate(payload: dict[str, Any]) -> int:
                             file_item.unlink()
             _delete_search_db()
             wiped = True
-            message = "Historial local, notas, bandeja, rutinas, conectores y auditoría de Marea eliminados."
+            message = "Historial local, notas, bandeja, rutinas, conectores y auditoría de Kurove AI eliminados."
 
         else:
             ok, message = False, f"Operación desconocida: {op}"
@@ -5474,7 +5474,7 @@ def cmd_search(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Marea local runtime and workspace store")
+    parser = argparse.ArgumentParser(description="Kurove AI local runtime and workspace store")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("snapshot")
